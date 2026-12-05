@@ -227,10 +227,44 @@ def logout():
 def index():
     return render_template('index.html', username=session.get('user', 'Admin'))
 
+def _encuadrar_para_redes(im, min_ratio: float = 0.81, max_ratio: float = 1.88):
+    """Encuadra sin recortar cualquier imagen que salga del rango permitido por Instagram (4:5 a 1.91:1)
+    sobre un fondo difuminado oscuro corporativo."""
+    from PIL import Image, ImageEnhance, ImageFilter
+    w, h = im.size
+    if not w or not h:
+        return im
+    ratio = w / h
+    if min_ratio <= ratio <= max_ratio:
+        return im
+
+    if ratio < min_ratio:
+        target_w = int(round(h * min_ratio))
+        target_h = h
+    else:
+        target_w = w
+        target_h = int(round(w / max_ratio))
+
+    bg_scale = max(target_w / w, target_h / h)
+    bg_w = max(target_w, int(round(w * bg_scale)))
+    bg_h = max(target_h, int(round(h * bg_scale)))
+    bg = im.resize((bg_w, bg_h), Image.Resampling.BILINEAR)
+    left = (bg_w - target_w) // 2
+    top = (bg_h - target_h) // 2
+    bg = bg.crop((left, top, left + target_w, top + target_h))
+    bg = bg.filter(ImageFilter.GaussianBlur(radius=18))
+    bg = ImageEnhance.Brightness(bg).enhance(0.32)
+
+    base = Image.new('RGB', (target_w, target_h), (4, 18, 9))
+    canvas = Image.blend(base, bg, 0.75)
+    canvas.paste(im, ((target_w - w) // 2, (target_h - h) // 2))
+    return canvas
+
 def optimizar_imagen(file_bytes: bytes, max_dim: int = 1200, calidad: int = 85) -> bytes:
     """Optimiza y comprime imágenes para redes sociales y almacenamiento ultra-eficiente en Supabase:
     - Corrige orientación EXIF (móviles iPhone / Android rotadas)
     - Redimensiona proporcionalmente a max 1200px
+    - Ajusta proporciones extremas al rango Instagram [0.81 .. 1.88] sin recortar
     - Convierte a JPEG calidad 85 progresivo optimizado (reduce hasta un 90% el peso sin pérdida visual)
     """
     try:
@@ -265,7 +299,10 @@ def optimizar_imagen(file_bytes: bytes, max_dim: int = 1200, calidad: int = 85) 
             elif im.mode != 'RGB':
                 im = im.convert('RGB')
 
-            # 4. Guardar JPEG optimizado
+            # 4. Garantizar relación de aspecto compatible con Instagram (evita rechazos en Make)
+            im = _encuadrar_para_redes(im)
+
+            # 5. Guardar JPEG optimizado
             salida = io.BytesIO()
             im.save(salida, format='JPEG', quality=calidad, optimize=True, progressive=True)
             return salida.getvalue()
@@ -376,7 +413,8 @@ def upload_file():
     for file in files:
         if file and allowed_file(file.filename):
             ext = file.filename.rsplit('.', 1)[1].lower()
-            unique_name = f"{uuid.uuid4().hex[:12]}.{ext}"
+            save_ext = 'jpg' if ext in ('jpg', 'jpeg', 'png', 'webp', 'bmp', 'tiff') else ext
+            unique_name = f"{uuid.uuid4().hex[:12]}.{save_ext}"
             file_bytes = file.read()
             guardar_archivo_persistente(unique_name, file_bytes)
             full_url = f"{base_url}/uploads/{unique_name}"
@@ -612,13 +650,16 @@ def publicar_red():
             "usuario": user,
             "fecha": datetime.now().isoformat()
         }
-        resp = requests.post(webhook_url, json=payload, timeout=12)
+        resp = requests.post(webhook_url, json=payload, timeout=25)
         if resp.status_code < 400:
             registrar_auditoria(user, f"PUBLICACION_AUTO_{red.upper()}", f"Publicado automáticamente en {red} vía Make.com")
             return jsonify({'has_webhook': True, 'success': True, 'message': f'Publicado con éxito en {red} vía Make.com'})
         else:
-            return jsonify({'has_webhook': True, 'success': False, 'error': f'Error en el webhook (código {resp.status_code})'}), 500
+            detalle = (resp.text or '').strip()[:150]
+            registrar_auditoria(user, f"ERROR_PUBLICACION_{red.upper()}", f"Make HTTP {resp.status_code}: {detalle}")
+            return jsonify({'has_webhook': True, 'success': False, 'error': f'Error en Make (código {resp.status_code}): {detalle or "Escenario desactivado o fallo en webhook"}'}), 500
     except Exception as e:
+        registrar_auditoria(user, f"ERROR_PUBLICACION_{red.upper()}", f"Excepción webhook Make: {str(e)}")
         return jsonify({'has_webhook': True, 'success': False, 'error': str(e)}), 500
 
 @app.route('/api/registrar_accion', methods=['POST'])

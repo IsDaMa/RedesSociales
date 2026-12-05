@@ -1609,30 +1609,30 @@
       mostrarToast('📥 Fotografía descargada lista para adjuntar en redes.');
     }
 
-    // 1. Publicar en X (Twitter)
-    function publicarEnX() {
-      const texto = document.getElementById('preview-x-text').innerText;
-      
-      // Intentar publicación automática si hay webhook configurado en Make
+    function _publicarEnRedConFallback(red, texto, toastOk, onFallback) {
       fetch('/api/publicar_red', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ red: 'x', texto: texto, url_imagen: urlImagenActual })
+        body: JSON.stringify({ red: red, texto: texto, url_imagen: urlImagenActual })
       })
       .then(r => r.json())
       .then(res => {
         if (res.has_webhook && res.success) {
-          mostrarToast('🚀 ¡Publicado automáticamente en X (Twitter) vía Make.com!');
+          mostrarToast(toastOk);
         } else {
-          navigator.clipboard.writeText(texto).then(() => {
-            registrarAccionEnServidor('PUBLICACION_X', `X: '${texto.substring(0, 60)}...'`);
-            mostrarToast('🚀 ¡Texto de X copiado! Abriendo compositor...');
-            const intentUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(texto)}`;
-            window.open(intentUrl, '_blank');
-          });
+          if (res.has_webhook && res.error) {
+            mostrarToast(`⚠️ ${res.error}`);
+          }
+          onFallback();
         }
       })
-      .catch(() => {
+      .catch(() => onFallback());
+    }
+
+    // 1. Publicar en X (Twitter)
+    function publicarEnX() {
+      const texto = document.getElementById('preview-x-text').innerText;
+      _publicarEnRedConFallback('x', texto, '🚀 ¡Publicado automáticamente en X (Twitter) vía Make.com!', () => {
         navigator.clipboard.writeText(texto).then(() => {
           registrarAccionEnServidor('PUBLICACION_X', `X: '${texto.substring(0, 60)}...'`);
           mostrarToast('🚀 ¡Texto de X copiado! Abriendo compositor...');
@@ -1645,33 +1645,14 @@
     // 2. Publicar en Instagram
     function publicarEnInstagram() {
       const texto = document.getElementById('preview-instagram-text').innerText;
-      
-      // Intentar publicación automática si hay webhook configurado
-      fetch('/api/publicar_red', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ red: 'instagram', texto: texto, url_imagen: urlImagenActual })
-      })
-      .then(r => r.json())
-      .then(res => {
-        if (res.has_webhook && res.success) {
-          mostrarToast('🎉 ¡Publicado automáticamente en Instagram vía Make.com!');
-        } else {
-          navigator.clipboard.writeText(texto).then(() => {
-            registrarAccionEnServidor('PUBLICACION_INSTAGRAM', 'Apertura de Meta Suite con caption copiado');
-            descargarFoto();
-            mostrarToast('📸 Caption copiado y foto descargada. ¡Pégalo en Instagram!');
-            setTimeout(() => {
-              window.open('https://business.facebook.com/latest/composer', '_blank');
-            }, 600);
-          });
-        }
-      })
-      .catch(() => {
+      _publicarEnRedConFallback('instagram', texto, '🎉 ¡Publicado automáticamente en Instagram vía Make.com!', () => {
         navigator.clipboard.writeText(texto).then(() => {
           registrarAccionEnServidor('PUBLICACION_INSTAGRAM', 'Apertura de Meta Suite con caption copiado');
           descargarFoto();
-          window.open('https://business.facebook.com/latest/composer', '_blank');
+          mostrarToast('📸 Caption copiado y foto descargada. ¡Pégalo en Instagram!');
+          setTimeout(() => {
+            window.open('https://business.facebook.com/latest/composer', '_blank');
+          }, 600);
         });
       });
     }
@@ -1679,30 +1660,13 @@
     // 3. Publicar en Facebook
     function publicarEnFacebook() {
       const texto = document.getElementById('preview-facebook-text').innerText;
-      
-      fetch('/api/publicar_red', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ red: 'facebook', texto: texto, url_imagen: urlImagenActual })
-      })
-      .then(r => r.json())
-      .then(res => {
-        if (res.has_webhook && res.success) {
-          mostrarToast('🎉 ¡Publicado automáticamente en Facebook vía Make.com!');
-        } else {
-          navigator.clipboard.writeText(texto).then(() => {
-            registrarAccionEnServidor('PUBLICACION_FACEBOOK', `Facebook: '${texto.substring(0, 60)}...'`);
-            mostrarToast('📘 Texto copiado. Abriendo Facebook para publicar...');
-            setTimeout(() => {
-              window.open('https://www.facebook.com/', '_blank');
-            }, 400);
-          });
-        }
-      })
-      .catch(() => {
+      _publicarEnRedConFallback('facebook', texto, '🎉 ¡Publicado automáticamente en Facebook vía Make.com!', () => {
         navigator.clipboard.writeText(texto).then(() => {
           registrarAccionEnServidor('PUBLICACION_FACEBOOK', `Facebook: '${texto.substring(0, 60)}...'`);
-          window.open('https://www.facebook.com/', '_blank');
+          mostrarToast('📘 Texto copiado. Abriendo Facebook para publicar...');
+          setTimeout(() => {
+            window.open('https://www.facebook.com/', '_blank');
+          }, 400);
         });
       });
     }

@@ -1,4 +1,4 @@
-# 🏀 CB CÁRTAMA | SISTEMA DE REDES SOCIALES Y COMUNICACIÓN (IA GEMINI)
+# 🏀 CB CÁRTAMA | SISTEMA DE REDES SOCIALES Y COMUNICACIÓN (v1.1.0)
 
 Plataforma oficial de gestión, redacción con IA y publicación supervisada de contenidos deportivos para el **Club Baloncesto Cártama** (Málaga).
 
@@ -6,6 +6,7 @@ Plataforma oficial de gestión, redacción con IA y publicación supervisada de 
 * 🌐 **Web del Club:** [https://www.cbcartama.com](https://www.cbcartama.com) | [https://www.cbcartama.es](https://www.cbcartama.es)
 * 📍 **Sede:** Ciudad Deportiva de Cártama, Málaga
 * 🎨 **Colores:** Verde (#15803d) y Amarillo/Dorado (#eab308)
+* 🧪 **Pruebas Automáticas:** `python -m unittest discover -s tests`
 
 ---
 
