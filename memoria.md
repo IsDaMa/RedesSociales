@@ -1,4 +1,4 @@
-# Memoria Técnica - CB Cártama (RedesSociales) - v1.2.1
+# Memoria Técnica - CB Cártama (RedesSociales) - v1.3.0
 
 ## Propósito del Proyecto
 
@@ -25,7 +25,10 @@ Plataforma interna de gestión de comunicación y publicación multicanal del **
 2. **Compatibilidad Estricta con Instagram Graph API (`v1.1.0`):**
    * Se detectó que fotos verticales `3:4` (`896x1200`, ratio `0.747`) o panorámicas (`1200x583`, ratio `2.058`) incumplían el rango `[0.80, 1.91]` exigido por Instagram, haciendo fallar el módulo de Instagram en Make y provocando el apagado automático del escenario.
    * `optimizar_imagen()` aplica `_encuadrar_para_redes()` manteniendo la imagen intacta sobre un lienzo difuminado corporativo dentro del rango `[0.81, 1.88]`.
-2. **Normalización de extensión en `/api/upload`:**
+3. **Canales de WhatsApp (`v1.3.0`):**
+   * Meta Cloud API no ofrece publicación gratuita en Canales de WhatsApp y `api.whatsapp.com/send` solo muestra chats/grupos.
+   * `_publicar_canal_whatsapp()` en `start.py` permite publicación automática si se configuran `WHAPI_TOKEN` + `WHAPI_CHANNEL_ID` o `WEBHOOK_WHATSAPP_CANAL`; por defecto activa el flujo asistido (copia el texto, descarga la foto y abre la URL guardada del Canal `https://whatsapp.com/channel/...`).
+4. **Normalización de extensión en `/api/upload`:**
    * Todas las imágenes optimizadas a JPEG se guardan con extensión `.jpg` para que nunca activen el fallback `.webp` en `/api/publicar_red`.
 
 ---

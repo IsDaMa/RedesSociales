@@ -160,6 +160,56 @@ class TestOptimizacionImagenYPublicacion(unittest.TestCase):
         self.assertIn('function setAlineacionTexto', html)
         self.assertIn('function toggleCentrarTextoBorrador', html)
 
+    def test_canal_whatsapp_sin_api_devuelve_modo_asistido_y_no_usa_send_de_grupos(self):
+        start.app.config['TESTING'] = True
+        client = start.app.test_client()
+        with client.session_transaction() as sess:
+            sess['logged_in'] = True
+            sess['user'] = 'Admin'
+
+        with patch.dict(os.environ, {'WHAPI_TOKEN': '', 'WHAPI_CHANNEL_ID': '', 'WEBHOOK_WHATSAPP_CANAL': ''}, clear=False):
+            resp = client.post('/api/publicar_red', json={
+                'red': 'whatsapp',
+                'texto': 'Comunicado Canal',
+                'url_imagen': 'https://www.cbcartama.com/img/logo.webp',
+                'canal_url': 'https://whatsapp.com/channel/0029VaTest'
+            })
+            self.assertEqual(resp.status_code, 200)
+            data = resp.get_json()
+            self.assertFalse(data['has_webhook'])
+            self.assertTrue(data['requires_manual_channel'])
+
+        html_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'templates', 'index.html'))
+        with open(html_path, 'r', encoding='utf-8') as f:
+            html = f.read()
+        self.assertNotIn('https://api.whatsapp.com/send?text=', html)
+        self.assertIn('id="whatsappChannelUrl"', html)
+        self.assertIn('function publicarEnCanalWhatsApp', html)
+
+    def test_canal_whatsapp_con_whapi_envia_automaticamente(self):
+        start.app.config['TESTING'] = True
+        client = start.app.test_client()
+        with client.session_transaction() as sess:
+            sess['logged_in'] = True
+            sess['user'] = 'Admin'
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.text = '{"sent": true}'
+
+        with patch.dict(os.environ, {'WHAPI_TOKEN': 'tok_test', 'WHAPI_CHANNEL_ID': '120363000@newsletter'}, clear=False):
+            with patch('requests.post', return_value=mock_resp) as mock_post:
+                resp = client.post('/api/publicar_red', json={
+                    'red': 'whatsapp',
+                    'texto': 'Partido este sábado',
+                    'url_imagen': 'https://redes.cbcartama.com/uploads/test.jpg'
+                })
+                self.assertEqual(resp.status_code, 200)
+                data = resp.get_json()
+                self.assertTrue(data['has_webhook'])
+                self.assertTrue(data['success'])
+                self.assertIn('gate.whapi.cloud/messages/image', mock_post.call_args[0][0])
+
 
 if __name__ == '__main__':
     unittest.main()

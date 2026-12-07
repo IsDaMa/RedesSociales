@@ -554,15 +554,31 @@
 
           <!-- PANEL DE SUPERVISIÓN Y PUBLICACIÓN SEGURA 1 A 1 EN WHATSAPP -->
           <div class="mt-4 p-3.5 bg-[#05110a] border border-emerald-900/80 rounded-2xl space-y-2.5 max-w-md mx-auto">
+            <div>
+              <label for="whatsappChannelUrl" class="block text-[11px] font-semibold text-emerald-300 mb-1 flex items-center gap-1.5">
+                <i class="fas fa-link text-yellow-400"></i> Enlace de tu Canal Oficial de WhatsApp
+              </label>
+              <input type="url" id="whatsappChannelUrl" oninput="guardarUrlCanalWhatsApp()"
+                placeholder="https://whatsapp.com/channel/0029Va..."
+                class="w-full bg-[#071910] border border-emerald-900/80 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-emerald-700/60 focus:outline-none focus:ring-1 focus:ring-yellow-400">
+              <p class="text-[10px] text-emerald-400/70 mt-1">
+                WhatsApp no permite publicar directo en <strong>Canales</strong> desde enlaces de chat/grupo. Al pulsar abajo, copiamos el mensaje, descargamos la foto y abrimos tu Canal para pegar y enviar.
+              </p>
+            </div>
             <label class="flex items-start gap-2.5 text-xs text-emerald-200 cursor-pointer select-none">
               <input type="checkbox" id="checkSeguridad_whatsapp" onchange="toggleBotonPublicar('whatsapp')" class="w-4 h-4 mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 bg-slate-900 border-emerald-800">
               <span class="font-medium">He revisado el texto y confirmo la difusión en el <strong>Canal de WhatsApp</strong></span>
             </label>
-            <button id="btnPublicar_whatsapp" disabled onclick="publicarEnCanalWhatsApp()" 
-              class="w-full py-3 px-4 rounded-xl font-bold flex items-center justify-center gap-2 text-xs transition bg-slate-800 text-slate-500 border border-slate-700/60 cursor-not-allowed">
-              <i class="fab fa-whatsapp text-sm"></i>
-              <span>📢 Difundir en Canal Oficial de WhatsApp</span>
-            </button>
+            <div class="flex gap-2">
+              <button id="btnPublicar_whatsapp" disabled onclick="publicarEnCanalWhatsApp()" 
+                class="flex-1 py-3 px-4 rounded-xl font-bold flex items-center justify-center gap-2 text-xs transition bg-slate-800 text-slate-500 border border-slate-700/60 cursor-not-allowed">
+                <i class="fab fa-whatsapp text-sm"></i>
+                <span>📢 Difundir en Canal Oficial de WhatsApp</span>
+              </button>
+              <button onclick="descargarFoto()" class="bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 font-semibold py-3 px-3 rounded-xl border border-emerald-800 text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap" title="Descargar foto para el Canal">
+                <i class="fas fa-download"></i> Foto
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1014,8 +1030,29 @@
         setStatus('web', '<i class="fas fa-circle-xmark text-red-400"></i> Error');
       }
 
-      // WhatsApp listo
-      setStatus('whatsapp', '<i class="fas fa-circle-check"></i> Mensaje listo', true);
+      // 6. Canal Oficial de WhatsApp (automático si hay pasarela Whapi/Webhook, o asistido para Canal)
+      const txtWa = document.getElementById('preview-whatsapp-text').innerText;
+      const textoCanalWa = construirTextoCanalWhatsApp(txtWa);
+      const canalWaUrl = obtenerUrlCanalWhatsApp();
+      try {
+        const resWa = await fetch('/api/publicar_red', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ red: 'whatsapp', texto: textoCanalWa, url_imagen: urlImagenActual, canal_url: canalWaUrl })
+        }).then(r => r.json());
+
+        if (resWa.has_webhook && resWa.success) {
+          setStatus('whatsapp', '<i class="fas fa-circle-check"></i> Publicado en Canal WhatsApp', true);
+        } else if (!resWa.has_webhook) {
+          try { await navigator.clipboard.writeText(textoCanalWa); } catch (e) {}
+          const safeUrl = canalWaUrl || 'https://web.whatsapp.com/';
+          setStatus('whatsapp', `<a href="${safeUrl}" target="_blank" rel="noopener" class="underline text-emerald-300 hover:text-yellow-400 flex items-center gap-1"><i class="fas fa-clipboard-check"></i> Copiado · Abrir Canal <i class="fas fa-arrow-up-right-from-square text-[10px]"></i></a>`, true);
+        } else {
+          setStatus('whatsapp', '<i class="fas fa-triangle-exclamation text-amber-400"></i> ' + (resWa.error || 'Aviso en Canal'));
+        }
+      } catch (e) {
+        setStatus('whatsapp', '<i class="fas fa-triangle-exclamation text-amber-400"></i> Copiado para Canal');
+      }
 
       const btnCerrar = document.getElementById('btnCerrarModalProgreso');
       if (btnCerrar) {
@@ -1522,13 +1559,69 @@
     // ==============================================================
     // 3. DIFUSIÓN EN CANAL OFICIAL DE WHATSAPP
     // ==============================================================
+    const WA_CHANNEL_STORAGE_KEY = 'cbcartama_wa_channel_url';
+
+    function guardarUrlCanalWhatsApp() {
+      const inp = document.getElementById('whatsappChannelUrl');
+      if (!inp) return;
+      try { localStorage.setItem(WA_CHANNEL_STORAGE_KEY, inp.value.trim()); } catch (e) {}
+    }
+
+    function obtenerUrlCanalWhatsApp() {
+      const inp = document.getElementById('whatsappChannelUrl');
+      const val = inp ? inp.value.trim() : '';
+      if (val && !/[<>"'\s]/.test(val) && /^https:\/\/(www\.)?(whatsapp\.com|wa\.me|web\.whatsapp\.com)\//i.test(val)) {
+        return val;
+      }
+      return '';
+    }
+
+    function construirTextoCanalWhatsApp(texto) {
+      return `📢 *COMUNICADO OFICIAL · CB CÁRTAMA*\n\n${texto}\n\n🌐 Más información y crónicas en: https://cbcartama.com`;
+    }
+
+    function _abrirCanalWhatsAppAsistido(textoCanal, canalUrl) {
+      const destino = canalUrl || 'https://web.whatsapp.com/';
+      const copiarYRegistrar = () => {
+        registrarAccionEnServidor('PUBLICACION_WHATSAPP_CANAL', `Difusión asistida en Canal Oficial (${canalUrl ? 'enlace directo' : 'WhatsApp Web'})`);
+        if (urlImagenActual && !urlImagenActual.endsWith('logo.webp')) {
+          descargarFoto();
+        }
+        mostrarToast(canalUrl
+          ? '📋 Comunicado copiado (y foto descargada). Pega y envía en tu Canal de WhatsApp.'
+          : '📋 Comunicado copiado. Ve a Novedades > Tu Canal en WhatsApp y pega.');
+        setTimeout(() => { window.open(destino, '_blank'); }, 350);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textoCanal).then(copiarYRegistrar).catch(copiarYRegistrar);
+      } else {
+        copiarYRegistrar();
+      }
+    }
+
     function publicarEnCanalWhatsApp() {
       const texto = document.getElementById('preview-whatsapp-text').innerText;
-      const textoCanal = `📢 *COMUNICADO OFICIAL · CB CÁRTAMA*\n\n${texto}\n\n🌐 Más información y crónicas en: https://cbcartama.com`;
-      registrarAccionEnServidor('PUBLICACION_WHATSAPP_CANAL', 'Difusión en Canal Oficial WhatsApp');
-      mostrarToast('📢 Abriendo WhatsApp para publicar en el Canal Oficial...');
-      const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(textoCanal)}`;
-      window.open(waUrl, '_blank');
+      const textoCanal = construirTextoCanalWhatsApp(texto);
+      const canalUrl = obtenerUrlCanalWhatsApp();
+
+      fetch('/api/publicar_red', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ red: 'whatsapp', texto: textoCanal, url_imagen: urlImagenActual, canal_url: canalUrl })
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.has_webhook && res.success) {
+          mostrarToast('🎉 ¡Publicado automáticamente en el Canal Oficial de WhatsApp!');
+        } else {
+          if (res.has_webhook && res.error) {
+            mostrarToast(`⚠️ ${res.error}`);
+          }
+          _abrirCanalWhatsAppAsistido(textoCanal, canalUrl);
+        }
+      })
+      .catch(() => _abrirCanalWhatsAppAsistido(textoCanal, canalUrl));
     }
 
     function supervisarConGemini() {
@@ -1750,13 +1843,9 @@
       });
     }
 
-    // 4. Publicar en WhatsApp
+    // 4. Publicar en Canal Oficial de WhatsApp
     function publicarEnWhatsApp() {
-      const texto = document.getElementById('preview-whatsapp-text').innerText;
-      registrarAccionEnServidor('PUBLICACION_WHATSAPP', 'Envío a WhatsApp CB Cártama');
-      mostrarToast('💬 Abriendo WhatsApp con el mensaje preparado...');
-      const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`;
-      window.open(waUrl, '_blank');
+      publicarEnCanalWhatsApp();
     }
 
     // 5. Publicar en TikTok (vía Make & Buffer)
@@ -2529,9 +2618,12 @@
       if (chkTodas) chkTodas.checked = false;
       toggleBotonPublicarTodas();
 
-      // 5. Limpiar cualquier cache de sesión
+      // 5. Limpiar cualquier cache de sesión (conservando la URL guardada del Canal de WhatsApp)
       try {
         sessionStorage.clear();
+        const waSaved = localStorage.getItem(WA_CHANNEL_STORAGE_KEY);
+        const waInp = document.getElementById('whatsappChannelUrl');
+        if (waInp && waSaved) waInp.value = waSaved;
       } catch (e) {}
 
       if (conAviso) {

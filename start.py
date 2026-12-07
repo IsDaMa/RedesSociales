@@ -633,6 +633,56 @@ def adaptar_imagen_para_red(url_imagen: str, red: str, base_url: str) -> str:
         print(f"Aviso adaptando imagen para {red}: {e}")
         return url_imagen
 
+def _publicar_canal_whatsapp(user: str, texto: str, url_imagen: str, canal_url: str = ''):
+    """Gestiona la difusión en Canal de WhatsApp mediante Whapi.cloud, webhook específico o flujo asistido."""
+    import requests
+    whapi_token = os.environ.get('WHAPI_TOKEN', '').strip()
+    whapi_channel = os.environ.get('WHAPI_CHANNEL_ID', '').strip()
+    webhook_wa = os.environ.get('WEBHOOK_WHATSAPP_CANAL', '').strip()
+
+    if whapi_token and whapi_channel:
+        try:
+            headers = {'Authorization': f'Bearer {whapi_token}', 'Content-Type': 'application/json'}
+            has_custom_img = bool(url_imagen and not url_imagen.endswith('logo.webp'))
+            endpoint = 'https://gate.whapi.cloud/messages/image' if has_custom_img else 'https://gate.whapi.cloud/messages/text'
+            body = {'to': whapi_channel, 'media': url_imagen, 'caption': texto} if has_custom_img else {'to': whapi_channel, 'body': texto}
+            resp = requests.post(endpoint, json=body, headers=headers, timeout=25)
+            if resp.status_code < 400:
+                registrar_auditoria(user, "PUBLICACION_AUTO_WHATSAPP_CANAL", f"Publicado en Canal WhatsApp ({whapi_channel}) vía Whapi")
+                return jsonify({'has_webhook': True, 'success': True, 'message': 'Publicado con éxito en el Canal Oficial de WhatsApp'})
+            detalle = (resp.text or '').strip()[:150]
+            registrar_auditoria(user, "ERROR_PUBLICACION_WHATSAPP_CANAL", f"Whapi HTTP {resp.status_code}: {detalle}")
+            return jsonify({'has_webhook': True, 'success': False, 'error': f'Error en Whapi ({resp.status_code}): {detalle}'}), 500
+        except Exception as e:
+            registrar_auditoria(user, "ERROR_PUBLICACION_WHATSAPP_CANAL", f"Excepción Whapi: {str(e)}")
+            return jsonify({'has_webhook': True, 'success': False, 'error': str(e)}), 500
+
+    if webhook_wa:
+        try:
+            payload = {
+                "club": "Club Baloncesto Cártama",
+                "red": "whatsapp_canal",
+                "texto": texto,
+                "imagen": url_imagen,
+                "canal_url": canal_url,
+                "usuario": user,
+                "fecha": datetime.now().isoformat()
+            }
+            resp = requests.post(webhook_wa, json=payload, timeout=25)
+            if resp.status_code < 400:
+                registrar_auditoria(user, "PUBLICACION_AUTO_WHATSAPP_CANAL", "Publicado en Canal WhatsApp vía webhook")
+                return jsonify({'has_webhook': True, 'success': True, 'message': 'Publicado en Canal Oficial de WhatsApp vía webhook'})
+            detalle = (resp.text or '').strip()[:150]
+            return jsonify({'has_webhook': True, 'success': False, 'error': f'Error webhook WhatsApp ({resp.status_code}): {detalle}'}), 500
+        except Exception as e:
+            return jsonify({'has_webhook': True, 'success': False, 'error': str(e)}), 500
+
+    return jsonify({
+        'has_webhook': False,
+        'requires_manual_channel': True,
+        'message': 'Meta no dispone de API oficial gratuita para publicar en Canales de WhatsApp; se abrirá tu Canal con el comunicado copiado.'
+    })
+
 @app.route('/api/publicar_red', methods=['POST'])
 @login_required
 def publicar_red():
@@ -643,6 +693,7 @@ def publicar_red():
     texto = data.get('texto', '').strip()
     url_imagen = data.get('url_imagen', '').strip()
     url_video = data.get('url_video', '').strip()
+    canal_url = data.get('canal_url', '').strip()
 
     # Garantizar que la imagen sea una URL pública absoluta (Facebook/Instagram exigen https://)
     base_url = request.host_url.rstrip('/')
@@ -682,6 +733,9 @@ def publicar_red():
         nom_arch = url_imagen.split('/uploads/')[-1].split('?')[0]
         recuperar_archivo_persistente(nom_arch)
         url_imagen = adaptar_imagen_para_red(url_imagen, red, base_url)
+
+    if red == 'whatsapp':
+        return _publicar_canal_whatsapp(user, texto, url_imagen, canal_url)
 
     webhook_url = os.environ.get('WEBHOOK_PUBLICACION', '').strip()
     if not webhook_url or "5ej8g5r4wo6tc3lza1ruis3qfggzwcsg" in webhook_url:

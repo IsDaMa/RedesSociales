@@ -2,6 +2,16 @@
 
 Todas las novedades y modificaciones de `RedesSociales` quedan registradas en este archivo.
 
+## [1.3.0] - 2026-12-07
+
+### Corregido y Añadido
+- **Soporte Real para Canal de WhatsApp (`start.py` y `templates/index.html`):**
+  - Reemplazado el antiguo enlace `api.whatsapp.com/send?text=` (que WhatsApp restringe exclusivamente a chats individuales y grupos, ocultando los Canales).
+  - Añadido campo configurable en la pestaña WhatsApp (`#whatsappChannelUrl`, persistente en `localStorage`) para guardar el enlace directo de tu Canal (`https://whatsapp.com/channel/...`).
+  - Al difundir en el Canal: si existe pasarela externa configurada (`WHAPI_TOKEN` + `WHAPI_CHANNEL_ID` o `WEBHOOK_WHATSAPP_CANAL`), publica automáticamente vía `_publicar_canal_whatsapp()`; si no, copia el texto al portapapeles, descarga la foto y abre directamente tu Canal para pegar y enviar en 1 toque.
+  - Integrado también en `publicarEnTodasALaVez()` mostrando enlace directo al Canal tras copiar el comunicado.
+  - Añadidas 2 pruebas unitarias en `tests/test_app.py` para modo asistido de Canal y envío automático vía Whapi.
+
 ## [1.2.1] - 2026-12-07
 
 ### Añadido
