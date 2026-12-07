@@ -1,4 +1,4 @@
-# Memoria Técnica - CB Cártama (RedesSociales) - v1.1.0
+# Memoria Técnica - CB Cártama (RedesSociales) - v1.2.0
 
 ## Propósito del Proyecto
 
@@ -18,7 +18,11 @@ Plataforma interna de gestión de comunicación y publicación multicanal del **
 
 ## Decisiones Técnicas Recientes
 
-1. **Compatibilidad Estricta con Instagram Graph API (`v1.1.0`):**
+1. **Adaptación Inteligente por Red Social (`v1.2.0`):**
+   * En lugar de forzar el encuadre de Instagram en la subida maestra (lo que reducía visualmente la foto en Facebook, X y Web), `optimizar_imagen()` guarda el máster en HD (`1600px`) manteniendo el ratio nativo.
+   * `/api/publicar_red` llama a `adaptar_imagen_para_red()` consultando `PERFILES_RED` (`instagram`: `0.80..1.91`, `facebook`: `0.45..2.50`, `x`: `0.74..2.00`, `tiktok`: `0.5625..1.00`) para entregar a cada red la foto entera, sin recortes ni reducciones innecesarias.
+   * Las maquetas de `templates/index.html` adaptan ahora la altura de forma natural al ancho completo del contenedor.
+2. **Compatibilidad Estricta con Instagram Graph API (`v1.1.0`):**
    * Se detectó que fotos verticales `3:4` (`896x1200`, ratio `0.747`) o panorámicas (`1200x583`, ratio `2.058`) incumplían el rango `[0.80, 1.91]` exigido por Instagram, haciendo fallar el módulo de Instagram en Make y provocando el apagado automático del escenario.
    * `optimizar_imagen()` aplica `_encuadrar_para_redes()` manteniendo la imagen intacta sobre un lienzo difuminado corporativo dentro del rango `[0.81, 1.88]`.
 2. **Normalización de extensión en `/api/upload`:**

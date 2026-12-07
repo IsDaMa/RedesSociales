@@ -1,6 +1,7 @@
 import io
 import os
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch, MagicMock
 from PIL import Image
@@ -17,30 +18,87 @@ def _make_image_bytes(width: int, height: int, fmt: str = 'PNG') -> bytes:
 
 
 class TestOptimizacionImagenYPublicacion(unittest.TestCase):
-    def test_vertical_3_4_se_encuadra_a_ratio_instagram_sin_recortar(self):
+    def test_optimizacion_maestra_conserva_proporcion_original_sin_recortes(self):
         raw = _make_image_bytes(896, 1200, 'JPEG')
         out = start.optimizar_imagen(raw)
         with Image.open(io.BytesIO(out)) as im:
             self.assertEqual(im.format, 'JPEG')
-            ratio = im.width / im.height
-            self.assertGreaterEqual(ratio, 0.80)
-            self.assertLessEqual(ratio, 1.91)
-            self.assertEqual(im.height, 1200)
+            self.assertEqual(im.size, (896, 1200))
 
-    def test_panoramica_ancha_se_encuadra_a_ratio_instagram(self):
-        raw = _make_image_bytes(1600, 600, 'PNG')
-        out = start.optimizar_imagen(raw)
-        with Image.open(io.BytesIO(out)) as im:
-            self.assertEqual(im.format, 'JPEG')
-            ratio = im.width / im.height
-            self.assertGreaterEqual(ratio, 0.80)
-            self.assertLessEqual(ratio, 1.91)
+    def test_adaptacion_por_red_vertical_3_4_sin_reducir_en_facebook_y_x(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            orig_folder = start.app.config['UPLOAD_FOLDER']
+            start.app.config['UPLOAD_FOLDER'] = tmpdir
+            try:
+                raw = _make_image_bytes(896, 1200, 'JPEG')
+                with open(os.path.join(tmpdir, 'test34.jpg'), 'wb') as f:
+                    f.write(raw)
 
-    def test_cuadrada_mantiene_dimensiones(self):
-        raw = _make_image_bytes(1080, 1080, 'JPEG')
-        out = start.optimizar_imagen(raw)
-        with Image.open(io.BytesIO(out)) as im:
-            self.assertEqual(im.size, (1080, 1080))
+                base_url = 'https://redes.cbcartama.com'
+                orig_url = f'{base_url}/uploads/test34.jpg'
+
+                with patch.object(start, 'client_supabase', None):
+                    # Facebook y X mantienen la foto íntegra sin bordes ni reducciones
+                    self.assertEqual(start.adaptar_imagen_para_red(orig_url, 'facebook', base_url), orig_url)
+                    self.assertEqual(start.adaptar_imagen_para_red(orig_url, 'x', base_url), orig_url)
+
+                    # Instagram adapta al mínimo permitido (4:5) sin recortar
+                    ig_url = start.adaptar_imagen_para_red(orig_url, 'instagram', base_url)
+                    self.assertEqual(ig_url, f'{base_url}/uploads/ig_test34.jpg')
+                    with Image.open(os.path.join(tmpdir, 'ig_test34.jpg')) as im_ig:
+                        ratio_ig = im_ig.width / im_ig.height
+                        self.assertGreaterEqual(ratio_ig, 0.80)
+                        self.assertLessEqual(ratio_ig, 1.91)
+                        self.assertEqual(im_ig.height, 1200)
+            finally:
+                start.app.config['UPLOAD_FOLDER'] = orig_folder
+
+    def test_adaptacion_por_red_historia_9_16_para_cada_plataforma(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            orig_folder = start.app.config['UPLOAD_FOLDER']
+            start.app.config['UPLOAD_FOLDER'] = tmpdir
+            try:
+                raw = _make_image_bytes(1080, 1920, 'JPEG')
+                with open(os.path.join(tmpdir, 'story916.jpg'), 'wb') as f:
+                    f.write(raw)
+
+                base_url = 'https://redes.cbcartama.com'
+                orig_url = f'{base_url}/uploads/story916.jpg'
+
+                with patch.object(start, 'client_supabase', None):
+                    # Facebook y TikTok mantienen 9:16 íntegro
+                    self.assertEqual(start.adaptar_imagen_para_red(orig_url, 'facebook', base_url), orig_url)
+                    self.assertEqual(start.adaptar_imagen_para_red(orig_url, 'tiktok', base_url), orig_url)
+
+                    # Instagram adapta a 4:5 y X adapta a 3:4
+                    ig_url = start.adaptar_imagen_para_red(orig_url, 'instagram', base_url)
+                    x_url = start.adaptar_imagen_para_red(orig_url, 'x', base_url)
+                    self.assertTrue(ig_url.endswith('/ig_story916.jpg'))
+                    self.assertTrue(x_url.endswith('/x_story916.jpg'))
+                    with Image.open(os.path.join(tmpdir, 'x_story916.jpg')) as im_x:
+                        ratio_x = im_x.width / im_x.height
+                        self.assertGreaterEqual(ratio_x, 0.74)
+                        self.assertLessEqual(ratio_x, 2.00)
+            finally:
+                start.app.config['UPLOAD_FOLDER'] = orig_folder
+
+    def test_cuadrada_sirve_directa_en_todas_las_redes(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            orig_folder = start.app.config['UPLOAD_FOLDER']
+            start.app.config['UPLOAD_FOLDER'] = tmpdir
+            try:
+                raw = _make_image_bytes(1080, 1080, 'JPEG')
+                with open(os.path.join(tmpdir, 'sq.jpg'), 'wb') as f:
+                    f.write(raw)
+
+                base_url = 'https://redes.cbcartama.com'
+                orig_url = f'{base_url}/uploads/sq.jpg'
+
+                with patch.object(start, 'client_supabase', None):
+                    for red in ('instagram', 'facebook', 'x', 'tiktok'):
+                        self.assertEqual(start.adaptar_imagen_para_red(orig_url, red, base_url), orig_url)
+            finally:
+                start.app.config['UPLOAD_FOLDER'] = orig_folder
 
     def test_upload_png_o_webp_guarda_extension_jpg(self):
         start.app.config['TESTING'] = True
@@ -83,6 +141,14 @@ class TestOptimizacionImagenYPublicacion(unittest.TestCase):
             self.assertFalse(data['success'])
             self.assertIn('410', data['error'])
             self.assertIn('no scenario listening', data['error'])
+
+    def test_maquetas_preview_no_reducen_imagenes(self):
+        html_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'templates', 'index.html'))
+        with open(html_path, 'r', encoding='utf-8') as f:
+            html = f.read()
+        self.assertNotIn('aspect-square bg-[#030d07]', html)
+        self.assertNotIn('object-contain p-8 opacity-60', html)
+        self.assertIn('id="preview-facebook-img"', html)
 
 
 if __name__ == '__main__':

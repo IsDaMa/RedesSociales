@@ -2,6 +2,17 @@
 
 Todas las novedades y modificaciones de `RedesSociales` quedan registradas en este archivo.
 
+## [1.2.0] - 2026-12-07
+
+### Mejorado
+- **Adaptación Específica de Imágenes por Red Social (`start.py`):**
+  - La imagen original subida o generada conserva íntegra su relación de aspecto y alta resolución (`max_dim=1600`) sin márgenes forzados.
+  - Al publicar en `/api/publicar_red`, `adaptar_imagen_para_red()` utiliza `PERFILES_RED` para adaptar la imagen únicamente cuando la red de destino lo exige (ej. Instagram `[0.80..1.91]`, X `[0.74..2.00]`, TikTok `[0.5625..1.00]`), enviando la imagen original completa y sin bordes ni reducciones a Facebook, Web y al resto de redes compatibles.
+- **Previsualizaciones a Tamaño Completo (`templates/index.html`):**
+  - Eliminados los contenedores restrictivos (`aspect-square` fijo en Instagram, `max-h-80` en X/Facebook, `max-h-64` en WhatsApp y `p-8 opacity-60` en TikTok) para mostrar las fotografías enteras a ancho completo y sin encoger.
+- **Pruebas Unitarias (`tests/test_app.py`):**
+  - Ampliada la suite a 7 pruebas cubriendo perfiles independientes para Facebook, Instagram, X, TikTok y maquetas HTML.
+
 ## [1.1.0] - 2026-12-04
 
 ### Corregido y Mejorado

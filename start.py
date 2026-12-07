@@ -227,9 +227,16 @@ def logout():
 def index():
     return render_template('index.html', username=session.get('user', 'Admin'))
 
-def _encuadrar_para_redes(im, min_ratio: float = 0.81, max_ratio: float = 1.88):
-    """Encuadra sin recortar cualquier imagen que salga del rango permitido por Instagram (4:5 a 1.91:1)
-    sobre un fondo difuminado oscuro corporativo."""
+PERFILES_RED = {
+    'instagram': {'prefix': 'ig', 'min_ratio': 0.80, 'max_ratio': 1.91, 'pad_min': 0.805, 'pad_max': 1.90, 'max_dim': 1440},
+    'facebook':  {'prefix': 'fb', 'min_ratio': 0.45, 'max_ratio': 2.50, 'pad_min': 0.46,  'pad_max': 2.45, 'max_dim': 2048},
+    'x':         {'prefix': 'x',  'min_ratio': 0.74, 'max_ratio': 2.00, 'pad_min': 0.75,  'pad_max': 1.98, 'max_dim': 1600},
+    'tiktok':    {'prefix': 'tk', 'min_ratio': 0.5625, 'max_ratio': 1.00, 'pad_min': 0.5625, 'pad_max': 1.00, 'max_dim': 1920},
+}
+
+def _encuadrar_para_redes(im, min_ratio: float = 0.80, max_ratio: float = 1.91, pad_min: float = None, pad_max: float = None):
+    """Encuadra sin recortar cualquier imagen que salga del rango permitido por una red social
+    sobre un fondo difuminado oscuro corporativo, evitando bordes innecesarios cuando ya encaja."""
     from PIL import Image, ImageEnhance, ImageFilter
     w, h = im.size
     if not w or not h:
@@ -238,12 +245,15 @@ def _encuadrar_para_redes(im, min_ratio: float = 0.81, max_ratio: float = 1.88):
     if min_ratio <= ratio <= max_ratio:
         return im
 
+    target_min = pad_min if pad_min is not None else min_ratio
+    target_max = pad_max if pad_max is not None else max_ratio
+
     if ratio < min_ratio:
-        target_w = int(round(h * min_ratio))
+        target_w = int(round(h * target_min))
         target_h = h
     else:
         target_w = w
-        target_h = int(round(w / max_ratio))
+        target_h = int(round(w / target_max))
 
     bg_scale = max(target_w / w, target_h / h)
     bg_w = max(target_w, int(round(w * bg_scale)))
@@ -260,13 +270,11 @@ def _encuadrar_para_redes(im, min_ratio: float = 0.81, max_ratio: float = 1.88):
     canvas.paste(im, ((target_w - w) // 2, (target_h - h) // 2))
     return canvas
 
-def optimizar_imagen(file_bytes: bytes, max_dim: int = 1200, calidad: int = 85) -> bytes:
-    """Optimiza y comprime imágenes para redes sociales y almacenamiento ultra-eficiente en Supabase:
-    - Corrige orientación EXIF (móviles iPhone / Android rotadas)
-    - Redimensiona proporcionalmente a max 1200px
-    - Ajusta proporciones extremas al rango Instagram [0.81 .. 1.88] sin recortar
-    - Convierte a JPEG calidad 85 progresivo optimizado (reduce hasta un 90% el peso sin pérdida visual)
-    """
+def optimizar_imagen(file_bytes: bytes, max_dim: int = 1600, calidad: int = 88,
+                     min_ratio: float = None, max_ratio: float = None,
+                     pad_min: float = None, pad_max: float = None) -> bytes:
+    """Optimiza y comprime imágenes conservando su proporción original íntegra.
+    Solo encuadra la proporción si se especifican límites (min_ratio/max_ratio) para una red concreta."""
     try:
         import io
         from PIL import Image, ImageOps
@@ -281,7 +289,7 @@ def optimizar_imagen(file_bytes: bytes, max_dim: int = 1200, calidad: int = 85) 
             except Exception:
                 pass
 
-            # 2. Redimensionar si supera max_dim
+            # 2. Redimensionar si supera max_dim manteniendo relación de aspecto original
             w, h = im.size
             if max(w, h) > max_dim:
                 scale = max_dim / max(w, h)
@@ -299,8 +307,9 @@ def optimizar_imagen(file_bytes: bytes, max_dim: int = 1200, calidad: int = 85) 
             elif im.mode != 'RGB':
                 im = im.convert('RGB')
 
-            # 4. Garantizar relación de aspecto compatible con Instagram (evita rechazos en Make)
-            im = _encuadrar_para_redes(im)
+            # 4. Solo adaptar proporción si la red destino lo requiere
+            if min_ratio is not None and max_ratio is not None:
+                im = _encuadrar_para_redes(im, min_ratio=min_ratio, max_ratio=max_ratio, pad_min=pad_min, pad_max=pad_max)
 
             # 5. Guardar JPEG optimizado
             salida = io.BytesIO()
@@ -310,15 +319,14 @@ def optimizar_imagen(file_bytes: bytes, max_dim: int = 1200, calidad: int = 85) 
         print(f"Aviso al optimizar imagen (usando original): {e}")
         return file_bytes
 
-def guardar_archivo_persistente(filename: str, file_bytes: bytes) -> bytes:
+def guardar_archivo_persistente(filename: str, file_bytes: bytes, optimizar: bool = True) -> bytes:
     """Guarda el archivo en el disco local y lo persiste de forma segura en Supabase
-    para que NUNCA se pierda por reinicios o suspensiones del tier gratuito de Render.
-    Comprime automáticamente las fotos para garantizar que Supabase nunca se sature."""
+    para que NUNCA se pierda por reinicios o suspensiones del tier gratuito de Render."""
     sec_name = secure_filename(filename)
     
     # Optimizar automáticamente si es imagen
     ext = sec_name.rsplit('.', 1)[-1].lower() if '.' in sec_name else ''
-    if ext in ('jpg', 'jpeg', 'png', 'webp', 'bmp', 'tiff'):
+    if optimizar and ext in ('jpg', 'jpeg', 'png', 'webp', 'bmp', 'tiff'):
         file_bytes = optimizar_imagen(file_bytes)
     
     filepath = os.path.join(app.config['UPLOAD_FOLDER'], sec_name)
@@ -583,6 +591,48 @@ def publicar_web():
     registrar_auditoria(user, "PUBLICACION_WEB", f"Noticia publicada en web: '{titulo}'")
     return jsonify({'success': True, 'id': id_noticia, 'message': 'Noticia publicada con éxito en la web del club.'})
 
+def adaptar_imagen_para_red(url_imagen: str, red: str, base_url: str) -> str:
+    """Adapta una imagen alojada en /uploads/ a las proporciones óptimas de la red destino
+    para que se vea entera y sin reducir innecesariamente. Si la original ya encaja, la devuelve intacta."""
+    perfil = PERFILES_RED.get(red)
+    if not perfil or '/uploads/' not in url_imagen:
+        return url_imagen
+
+    nom_arch = secure_filename(url_imagen.split('/uploads/')[-1].split('?')[0])
+    if not nom_arch or not recuperar_archivo_persistente(nom_arch):
+        return url_imagen
+
+    filepath = os.path.join(app.config['UPLOAD_FOLDER'], nom_arch)
+    try:
+        from PIL import Image, ImageOps
+        with open(filepath, 'rb') as f:
+            orig_bytes = f.read()
+        with Image.open(filepath) as im:
+            im = ImageOps.exif_transpose(im)
+            w, h = im.size
+            if not w or not h:
+                return url_imagen
+            ratio = w / h
+            if perfil['min_ratio'] <= ratio <= perfil['max_ratio'] and max(w, h) <= perfil['max_dim']:
+                return url_imagen
+
+        adapted_bytes = optimizar_imagen(
+            orig_bytes,
+            max_dim=perfil['max_dim'],
+            calidad=88,
+            min_ratio=perfil['min_ratio'],
+            max_ratio=perfil['max_ratio'],
+            pad_min=perfil['pad_min'],
+            pad_max=perfil['pad_max'],
+        )
+        base_name = nom_arch.rsplit('.', 1)[0]
+        adapted_name = f"{perfil['prefix']}_{base_name}.jpg"
+        guardar_archivo_persistente(adapted_name, adapted_bytes, optimizar=False)
+        return f"{base_url}/uploads/{adapted_name}"
+    except Exception as e:
+        print(f"Aviso adaptando imagen para {red}: {e}")
+        return url_imagen
+
 @app.route('/api/publicar_red', methods=['POST'])
 @login_required
 def publicar_red():
@@ -627,10 +677,11 @@ def publicar_red():
         # Meta Instagram API sólo admite JPEG
         url_imagen = f"{base_url}/uploads/370c48698aeb.jpeg"
 
-    # Si apunta a /uploads/, asegurar que el archivo esté caliente en disco antes de enviar el webhook
+    # Si apunta a /uploads/, asegurar archivo en disco y adaptarlo exactamente a la red destino
     if '/uploads/' in url_imagen:
         nom_arch = url_imagen.split('/uploads/')[-1].split('?')[0]
         recuperar_archivo_persistente(nom_arch)
+        url_imagen = adaptar_imagen_para_red(url_imagen, red, base_url)
 
     webhook_url = os.environ.get('WEBHOOK_PUBLICACION', '').strip()
     if not webhook_url or "5ej8g5r4wo6tc3lza1ruis3qfggzwcsg" in webhook_url:

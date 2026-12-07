@@ -1,4 +1,4 @@
-# 🏀 CB CÁRTAMA | SISTEMA DE REDES SOCIALES Y COMUNICACIÓN (v1.1.0)
+# 🏀 CB CÁRTAMA | SISTEMA DE REDES SOCIALES Y COMUNICACIÓN (v1.2.0)
 
 Plataforma oficial de gestión, redacción con IA y publicación supervisada de contenidos deportivos para el **Club Baloncesto Cártama** (Málaga).
 
