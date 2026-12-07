@@ -633,23 +633,111 @@ def adaptar_imagen_para_red(url_imagen: str, red: str, base_url: str) -> str:
         print(f"Aviso adaptando imagen para {red}: {e}")
         return url_imagen
 
-def _publicar_canal_whatsapp(user: str, texto: str, url_imagen: str, canal_url: str = ''):
+def _extraer_codigo_canal_whatsapp(valor: str) -> str:
+    """Extrae el código de invitación (ej. 0029Va...) desde una URL de Canal de WhatsApp."""
+    val = (valor or '').strip()
+    if '/channel/' not in val:
+        return ''
+    parte = val.split('/channel/', 1)[-1]
+    return parte.split('?', 1)[0].split('#', 1)[0].strip('/').split('/')[0]
+
+def _obtener_canales_whapi(whapi_token: str):
+    """Consulta los Canales de WhatsApp (newsletters) accesibles con el token de Whapi.Cloud."""
+    import requests
+    headers = {'Authorization': f'Bearer {whapi_token}', 'Accept': 'application/json'}
+    try:
+        resp = requests.get('https://gate.whapi.cloud/newsletters?count=100', headers=headers, timeout=15)
+        if resp.status_code >= 400:
+            detalle = (resp.text or '').strip()[:150]
+            return [], f'Error consultando canales en Whapi ({resp.status_code}): {detalle}'
+        data = resp.json() if resp.text else {}
+        raw_list = data.get('newsletters', []) if isinstance(data, dict) else (data if isinstance(data, list) else [])
+        canales = []
+        for item in raw_list:
+            if not isinstance(item, dict):
+                continue
+            canales.append({
+                'id': str(item.get('id', '')).strip(),
+                'name': str(item.get('name', 'Canal sin nombre')).strip() or 'Canal sin nombre',
+                'role': str(item.get('role', '')).strip().lower(),
+                'invite_code': str(item.get('invite_code', '')).strip(),
+                'invite_link': str(item.get('invite_link', '')).strip(),
+                'subscribers_count': item.get('subscribers_count', 0)
+            })
+        return canales, None
+    except Exception as e:
+        return [], f'Excepción consultando Whapi: {str(e)}'
+
+def _resolver_whapi_channel_id(whapi_token: str, whapi_channel: str, canal_url: str = ''):
+    """Devuelve el JID `@newsletter` listo para Whapi, resolviéndolo automáticamente si solo se configuró el token o la URL."""
+    ch = (whapi_channel or '').strip()
+    if '@newsletter' in ch:
+        return ch, None
+
+    canales, err = _obtener_canales_whapi(whapi_token)
+    if err:
+        return '', err
+
+    codigo = _extraer_codigo_canal_whatsapp(ch) or _extraer_codigo_canal_whatsapp(canal_url)
+    if codigo:
+        for c in canales:
+            if (c['invite_code'] and c['invite_code'] == codigo) or (c['invite_link'] and codigo in c['invite_link']):
+                return c['id'], None
+
+    admin_canales = [c for c in canales if c['role'] in ('owner', 'admin', 'creator') and c['id']]
+    if admin_canales:
+        return admin_canales[0]['id'], None
+
+    if len(canales) == 1 and canales[0]['id']:
+        return canales[0]['id'], None
+
+    return '', 'No se encontró ningún Canal administrado en Whapi. Revisa WHAPI_CHANNEL_ID o vincula el número administrador por QR.'
+
+@app.route('/api/whatsapp_canales', methods=['GET'])
+@login_required
+def listar_canales_whatsapp():
+    """Informa del estado de la pasarela del Canal de WhatsApp y lista los canales detectados en Whapi."""
+    whapi_token = os.environ.get('WHAPI_TOKEN', '').strip()
+    whapi_channel = os.environ.get('WHAPI_CHANNEL_ID', '').strip()
+    webhook_wa = os.environ.get('WEBHOOK_WHATSAPP_CANAL', '').strip()
+
+    if whapi_token:
+        canales, err = _obtener_canales_whapi(whapi_token)
+        return jsonify({
+            'success': err is None,
+            'mode': 'whapi',
+            'configured': True,
+            'whapi_channel_id': whapi_channel,
+            'channels': canales,
+            'error': err
+        })
+
+    if webhook_wa:
+        return jsonify({'success': True, 'mode': 'webhook', 'configured': True, 'channels': []})
+
+    return jsonify({'success': True, 'mode': 'assisted', 'configured': False, 'channels': []})
+
+def _publicar_canal_whatsapp(user: str, texto: str, url_imagen: str, canal_url: str = '', has_custom_img: bool = True):
     """Gestiona la difusión en Canal de WhatsApp mediante Whapi.cloud, webhook específico o flujo asistido."""
     import requests
     whapi_token = os.environ.get('WHAPI_TOKEN', '').strip()
     whapi_channel = os.environ.get('WHAPI_CHANNEL_ID', '').strip()
     webhook_wa = os.environ.get('WEBHOOK_WHATSAPP_CANAL', '').strip()
 
-    if whapi_token and whapi_channel:
+    if whapi_token:
+        target_channel_id, resolve_err = _resolver_whapi_channel_id(whapi_token, whapi_channel, canal_url)
+        if not target_channel_id:
+            registrar_auditoria(user, "ERROR_PUBLICACION_WHATSAPP_CANAL", resolve_err)
+            return jsonify({'has_webhook': True, 'success': False, 'error': resolve_err}), 500
         try:
             headers = {'Authorization': f'Bearer {whapi_token}', 'Content-Type': 'application/json'}
-            has_custom_img = bool(url_imagen and not url_imagen.endswith('logo.webp'))
-            endpoint = 'https://gate.whapi.cloud/messages/image' if has_custom_img else 'https://gate.whapi.cloud/messages/text'
-            body = {'to': whapi_channel, 'media': url_imagen, 'caption': texto} if has_custom_img else {'to': whapi_channel, 'body': texto}
+            usar_imagen = has_custom_img and bool(url_imagen and not url_imagen.endswith('logo.webp'))
+            endpoint = 'https://gate.whapi.cloud/messages/image' if usar_imagen else 'https://gate.whapi.cloud/messages/text'
+            body = {'to': target_channel_id, 'media': url_imagen, 'caption': texto} if usar_imagen else {'to': target_channel_id, 'body': texto}
             resp = requests.post(endpoint, json=body, headers=headers, timeout=25)
             if resp.status_code < 400:
-                registrar_auditoria(user, "PUBLICACION_AUTO_WHATSAPP_CANAL", f"Publicado en Canal WhatsApp ({whapi_channel}) vía Whapi")
-                return jsonify({'has_webhook': True, 'success': True, 'message': 'Publicado con éxito en el Canal Oficial de WhatsApp'})
+                registrar_auditoria(user, "PUBLICACION_AUTO_WHATSAPP_CANAL", f"Publicado en Canal WhatsApp ({target_channel_id}) vía Whapi")
+                return jsonify({'has_webhook': True, 'success': True, 'channel_id': target_channel_id, 'message': 'Publicado con éxito en el Canal Oficial de WhatsApp'})
             detalle = (resp.text or '').strip()[:150]
             registrar_auditoria(user, "ERROR_PUBLICACION_WHATSAPP_CANAL", f"Whapi HTTP {resp.status_code}: {detalle}")
             return jsonify({'has_webhook': True, 'success': False, 'error': f'Error en Whapi ({resp.status_code}): {detalle}'}), 500
@@ -663,7 +751,7 @@ def _publicar_canal_whatsapp(user: str, texto: str, url_imagen: str, canal_url: 
                 "club": "Club Baloncesto Cártama",
                 "red": "whatsapp_canal",
                 "texto": texto,
-                "imagen": url_imagen,
+                "imagen": url_imagen if has_custom_img else "",
                 "canal_url": canal_url,
                 "usuario": user,
                 "fecha": datetime.now().isoformat()
@@ -691,9 +779,11 @@ def publicar_red():
     data = request.json or {}
     red = data.get('red', '').lower()
     texto = data.get('texto', '').strip()
-    url_imagen = data.get('url_imagen', '').strip()
+    raw_url_imagen = data.get('url_imagen', '').strip()
+    url_imagen = raw_url_imagen
     url_video = data.get('url_video', '').strip()
     canal_url = data.get('canal_url', '').strip()
+    wa_has_custom_img = bool(raw_url_imagen and not raw_url_imagen.endswith('logo.webp'))
 
     # Garantizar que la imagen sea una URL pública absoluta (Facebook/Instagram exigen https://)
     base_url = request.host_url.rstrip('/')
@@ -735,7 +825,7 @@ def publicar_red():
         url_imagen = adaptar_imagen_para_red(url_imagen, red, base_url)
 
     if red == 'whatsapp':
-        return _publicar_canal_whatsapp(user, texto, url_imagen, canal_url)
+        return _publicar_canal_whatsapp(user, texto, url_imagen, canal_url, has_custom_img=wa_has_custom_img)
 
     webhook_url = os.environ.get('WEBHOOK_PUBLICACION', '').strip()
     if not webhook_url or "5ej8g5r4wo6tc3lza1ruis3qfggzwcsg" in webhook_url:

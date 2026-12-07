@@ -554,6 +554,16 @@
 
           <!-- PANEL DE SUPERVISIÓN Y PUBLICACIÓN SEGURA 1 A 1 EN WHATSAPP -->
           <div class="mt-4 p-3.5 bg-[#05110a] border border-emerald-900/80 rounded-2xl space-y-2.5 max-w-md mx-auto">
+            <div id="whatsappWhapiStatusBar" class="p-2.5 rounded-xl bg-[#071910] border border-emerald-900/70 flex items-center justify-between gap-2">
+              <span id="whatsappWhapiBadge" class="text-[11px] text-emerald-300/90 leading-snug">
+                🟡 Modo asistido activo · Configura <code class="text-yellow-300">WHAPI_TOKEN</code> en Render para envío automático.
+              </span>
+              <button type="button" id="btnComprobarWhapi" onclick="consultarCanalesWhapi(true)"
+                class="shrink-0 bg-emerald-950 hover:bg-emerald-900 text-emerald-200 border border-emerald-800 px-2.5 py-1.5 rounded-lg text-[10px] font-semibold transition whitespace-nowrap">
+                🔍 Comprobar Whapi
+              </button>
+            </div>
+            <div id="whatsappWhapiChannelsBox" class="hidden p-2 rounded-xl bg-[#04120b] border border-emerald-800/60 text-[10px] text-emerald-200 space-y-1"></div>
             <div>
               <label for="whatsappChannelUrl" class="block text-[11px] font-semibold text-emerald-300 mb-1 flex items-center gap-1.5">
                 <i class="fas fa-link text-yellow-400"></i> Enlace de tu Canal Oficial de WhatsApp
@@ -562,7 +572,7 @@
                 placeholder="https://whatsapp.com/channel/0029Va..."
                 class="w-full bg-[#071910] border border-emerald-900/80 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-emerald-700/60 focus:outline-none focus:ring-1 focus:ring-yellow-400">
               <p class="text-[10px] text-emerald-400/70 mt-1">
-                WhatsApp no permite publicar directo en <strong>Canales</strong> desde enlaces de chat/grupo. Al pulsar abajo, copiamos el mensaje, descargamos la foto y abrimos tu Canal para pegar y enviar.
+                Con <strong>Whapi.Cloud (Gratis)</strong> conectado se publica directo en tu Canal; sin API, copiamos el mensaje, descargamos la foto y abrimos tu Canal para pegar y enviar.
               </p>
             </div>
             <label class="flex items-start gap-2.5 text-xs text-emerald-200 cursor-pointer select-none">
@@ -878,6 +888,9 @@
       const activeView = document.getElementById(`view-${plataforma}`);
       if (activeView) activeView.classList.remove('hidden');
       _refrescarBotonesAlineacion();
+      if (plataforma === 'whatsapp' && !_whapiEstadoConsultado) {
+        consultarCanalesWhapi(false);
+      }
     }
 
     // CONTROL DE SEGURIDAD: CHECKBOX OBLIGATORIO PARA ACTIVAR CADA BOTÓN DE PUBLICAR
@@ -1560,6 +1573,63 @@
     // 3. DIFUSIÓN EN CANAL OFICIAL DE WHATSAPP
     // ==============================================================
     const WA_CHANNEL_STORAGE_KEY = 'cbcartama_wa_channel_url';
+    let _whapiEstadoConsultado = false;
+
+    function consultarCanalesWhapi(manual = false) {
+      const badge = document.getElementById('whatsappWhapiBadge');
+      const box = document.getElementById('whatsappWhapiChannelsBox');
+      if (!badge || !box) return;
+      _whapiEstadoConsultado = true;
+      if (manual) badge.textContent = '⏳ Comprobando conexión con Whapi...';
+
+      fetch('/api/whatsapp_canales')
+        .then(r => r.json())
+        .then(res => {
+          box.replaceChildren();
+          box.classList.add('hidden');
+          if (res.mode === 'whapi') {
+            const canales = Array.isArray(res.channels) ? res.channels : [];
+            if (!res.success) {
+              badge.textContent = `🔴 Error Whapi: ${res.error || 'Revisa WHAPI_TOKEN o vinculación QR'}`;
+              return;
+            }
+            if (canales.length > 0) {
+              const principal = canales.find(c => c.id === res.whapi_channel_id)
+                || canales.find(c => ['owner', 'admin', 'creator'].includes(c.role))
+                || canales[0];
+              badge.textContent = `🟢 Whapi conectado (${principal.name} · publicación automática activa)`;
+              box.classList.remove('hidden');
+              canales.forEach(c => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 py-0.5';
+                const info = document.createElement('span');
+                info.textContent = `📢 ${c.name} (${c.id})${c.role ? ' [' + c.role + ']' : ''}`;
+                row.appendChild(info);
+                box.appendChild(row);
+              });
+              const inp = document.getElementById('whatsappChannelUrl');
+              if (inp && !inp.value.trim()) {
+                const linkAuto = principal.invite_link || (principal.invite_code ? `https://whatsapp.com/channel/${principal.invite_code}` : '');
+                if (linkAuto) {
+                  inp.value = linkAuto;
+                  guardarUrlCanalWhatsApp();
+                }
+              }
+            } else {
+              badge.textContent = '🟡 WHAPI_TOKEN detectado, pero sin Canales visibles (vincula tu QR en Whapi).';
+            }
+            if (manual) mostrarToast('✅ Estado de Whapi actualizado.');
+          } else if (res.mode === 'webhook') {
+            badge.textContent = '🟢 Pasarela Webhook activa para Canal de WhatsApp.';
+          } else {
+            badge.textContent = '🟡 Modo asistido activo · Añade WHAPI_TOKEN en Render para publicar directo.';
+            if (manual) mostrarToast('ℹ️ Aún no hay WHAPI_TOKEN configurado en Render (modo asistido activo).');
+          }
+        })
+        .catch(() => {
+          badge.textContent = '⚠️ No se pudo verificar el estado de Whapi.';
+        });
+    }
 
     function guardarUrlCanalWhatsApp() {
       const inp = document.getElementById('whatsappChannelUrl');

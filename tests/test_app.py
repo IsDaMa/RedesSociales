@@ -185,6 +185,8 @@ class TestOptimizacionImagenYPublicacion(unittest.TestCase):
         self.assertNotIn('https://api.whatsapp.com/send?text=', html)
         self.assertIn('id="whatsappChannelUrl"', html)
         self.assertIn('function publicarEnCanalWhatsApp', html)
+        self.assertIn('id="btnComprobarWhapi"', html)
+        self.assertIn('function consultarCanalesWhapi', html)
 
     def test_canal_whatsapp_con_whapi_envia_automaticamente(self):
         start.app.config['TESTING'] = True
@@ -209,6 +211,75 @@ class TestOptimizacionImagenYPublicacion(unittest.TestCase):
                 self.assertTrue(data['has_webhook'])
                 self.assertTrue(data['success'])
                 self.assertIn('gate.whapi.cloud/messages/image', mock_post.call_args[0][0])
+
+    def test_canal_whatsapp_con_whapi_solo_token_resuelve_canal_y_envia_solo_texto(self):
+        start.app.config['TESTING'] = True
+        client = start.app.test_client()
+        with client.session_transaction() as sess:
+            sess['logged_in'] = True
+            sess['user'] = 'Admin'
+
+        mock_get = MagicMock()
+        mock_get.status_code = 200
+        mock_get.text = '{"newsletters":[{"id":"120363999@newsletter","name":"CB Cártama Oficial","role":"owner","invite_code":"0029VaTest"}]}'
+        mock_get.json.return_value = {
+            'newsletters': [{
+                'id': '120363999@newsletter',
+                'name': 'CB Cártama Oficial',
+                'role': 'owner',
+                'invite_code': '0029VaTest'
+            }]
+        }
+
+        mock_post = MagicMock()
+        mock_post.status_code = 200
+        mock_post.text = '{"sent": true}'
+
+        with patch.dict(os.environ, {'WHAPI_TOKEN': 'tok_test', 'WHAPI_CHANNEL_ID': ''}, clear=False):
+            with patch('requests.get', return_value=mock_get) as patched_get, \
+                 patch('requests.post', return_value=mock_post) as patched_post:
+                resp = client.post('/api/publicar_red', json={
+                    'red': 'whatsapp',
+                    'texto': 'Comunicado solo texto',
+                    'url_imagen': 'https://www.cbcartama.com/img/logo.webp'
+                })
+                self.assertEqual(resp.status_code, 200)
+                data = resp.get_json()
+                self.assertTrue(data['success'])
+                self.assertEqual(data['channel_id'], '120363999@newsletter')
+                self.assertIn('gate.whapi.cloud/newsletters', patched_get.call_args[0][0])
+                self.assertIn('gate.whapi.cloud/messages/text', patched_post.call_args[0][0])
+                self.assertEqual(patched_post.call_args[1]['json']['to'], '120363999@newsletter')
+
+    def test_api_whatsapp_canales_lista_canales_whapi(self):
+        start.app.config['TESTING'] = True
+        client = start.app.test_client()
+        with client.session_transaction() as sess:
+            sess['logged_in'] = True
+            sess['user'] = 'Admin'
+
+        mock_get = MagicMock()
+        mock_get.status_code = 200
+        mock_get.text = '{"newsletters":[]}'
+        mock_get.json.return_value = {
+            'newsletters': [{
+                'id': '120363999@newsletter',
+                'name': 'CB Cártama Oficial',
+                'role': 'admin',
+                'invite_code': '0029VaTest',
+                'subscribers_count': 42
+            }]
+        }
+
+        with patch.dict(os.environ, {'WHAPI_TOKEN': 'tok_test', 'WHAPI_CHANNEL_ID': ''}, clear=False):
+            with patch('requests.get', return_value=mock_get):
+                resp = client.get('/api/whatsapp_canales')
+                self.assertEqual(resp.status_code, 200)
+                data = resp.get_json()
+                self.assertTrue(data['success'])
+                self.assertEqual(data['mode'], 'whapi')
+                self.assertEqual(len(data['channels']), 1)
+                self.assertEqual(data['channels'][0]['id'], '120363999@newsletter')
 
 
 if __name__ == '__main__':

@@ -2,6 +2,15 @@
 
 Todas las novedades y modificaciones de `RedesSociales` quedan registradas en este archivo.
 
+## [1.4.0] - 2026-12-07
+
+### Añadido y Mejorado
+- **Integración Directa en Render con Whapi.Cloud (Opción 1 - Gratuita para 1 Canal):**
+  - Añadida autodetección de Canal administrado (`_obtener_canales_whapi`, `_resolver_whapi_channel_id` y endpoint `/api/whatsapp_canales` en `start.py`) para que baste configurar `WHAPI_TOKEN` en Render (sin necesidad de buscar manualmente el ID `120363...@newsletter`).
+  - Corregido el envío de solo texto en `_publicar_canal_whatsapp()`: cuando no se sube foto personalizada (`logo.webp` por defecto), publica mediante `https://gate.whapi.cloud/messages/text` sin enviar la imagen genérica de respaldo.
+  - Añadido indicador de estado en vivo y botón **Comprobar Whapi** (`consultarCanalesWhapi()`) en la pestaña WhatsApp de `templates/index.html`, autorrellenando el enlace de invitación del canal detectado si estaba vacío.
+  - Añadidas pruebas unitarias para autodetección de canal solo con `WHAPI_TOKEN`, envío solo texto y `/api/whatsapp_canales` en `tests/test_app.py`.
+
 ## [1.3.0] - 2026-12-07
 
 ### Corregido y Añadido

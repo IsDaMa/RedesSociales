@@ -1,4 +1,4 @@
-# Memoria Técnica - CB Cártama (RedesSociales) - v1.3.0
+# Memoria Técnica - CB Cártama (RedesSociales) - v1.4.0
 
 ## Propósito del Proyecto
 
@@ -25,14 +25,16 @@ Plataforma interna de gestión de comunicación y publicación multicanal del **
 2. **Compatibilidad Estricta con Instagram Graph API (`v1.1.0`):**
    * Se detectó que fotos verticales `3:4` (`896x1200`, ratio `0.747`) o panorámicas (`1200x583`, ratio `2.058`) incumplían el rango `[0.80, 1.91]` exigido por Instagram, haciendo fallar el módulo de Instagram en Make y provocando el apagado automático del escenario.
    * `optimizar_imagen()` aplica `_encuadrar_para_redes()` manteniendo la imagen intacta sobre un lienzo difuminado corporativo dentro del rango `[0.81, 1.88]`.
-3. **Canales de WhatsApp (`v1.3.0`):**
+3. **Canales de WhatsApp vía Whapi.Cloud Free Sandbox en Render (`v1.3.0` → `v1.4.0`):**
    * Meta Cloud API no ofrece publicación gratuita en Canales de WhatsApp y `api.whatsapp.com/send` solo muestra chats/grupos.
-   * `_publicar_canal_whatsapp()` en `start.py` permite publicación automática si se configuran `WHAPI_TOKEN` + `WHAPI_CHANNEL_ID` o `WEBHOOK_WHATSAPP_CANAL`; por defecto activa el flujo asistido (copia el texto, descarga la foto y abre la URL guardada del Canal `https://whatsapp.com/channel/...`).
+   * Whapi.Cloud Free Sandbox ($0/mes, 5 conversaciones/mes, 150 msg/día, 1.000 req/mes) permite publicar en 1 Canal (`@newsletter`, que consume solo 1 conversación mensual) vinculando el número administrador por QR.
+   * `_publicar_canal_whatsapp()` en `start.py` resuelve automáticamente `WHAPI_CHANNEL_ID` mediante `GET https://gate.whapi.cloud/newsletters` cuando se configura `WHAPI_TOKEN`, distingue correctamente publicaciones con foto personalizada frente a solo texto (sin caer en `logo.webp`/`370c48698aeb.jpeg`), y expone `GET /api/whatsapp_canales` para verificar la conexión desde el botón **Comprobar Whapi** en `templates/index.html`. Si no hay token, mantiene el flujo asistido en 1 clic.
 4. **Normalización de extensión en `/api/upload`:**
    * Todas las imágenes optimizadas a JPEG se guardan con extensión `.jpg` para que nunca activen el fallback `.webp` en `/api/publicar_red`.
 
 ---
 
-## Tareas Pendientes / Verificaciones Externas en Make.com
+## Tareas Pendientes / Verificaciones Externas
 
-* Confirmar en el panel de **Make.com** que el escenario está activado (**ON**), revisar la pestaña **History** ante posibles errores pasados o cuota mensual, y retirar cualquier filtro residual en la conexión entre `HTTP 12 (Download a file)` y `Facebook Pages 20 (Upload a Photo)`.
+* **Whapi.Cloud (Opción 1 elegida):** Crear cuenta gratuita en Whapi, escanear QR con el WhatsApp administrador del Canal, copiar el API Token en la variable de entorno `WHAPI_TOKEN` de Render y comprobar conexión desde el botón **Comprobar Whapi** de la pestaña WhatsApp.
+* **Make.com:** Confirmar en el panel de **Make.com** que el escenario está activado (**ON**), revisar la pestaña **History** ante posibles errores pasados o cuota mensual, y retirar cualquier filtro residual en la conexión entre `HTTP 12 (Download a file)` y `Facebook Pages 20 (Upload a Photo)`.
