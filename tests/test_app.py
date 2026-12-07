@@ -150,6 +150,16 @@ class TestOptimizacionImagenYPublicacion(unittest.TestCase):
         self.assertNotIn('object-contain p-8 opacity-60', html)
         self.assertIn('id="preview-facebook-img"', html)
 
+    def test_opcion_centrar_texto_en_editor_y_publicacion(self):
+        html_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'templates', 'index.html'))
+        with open(html_path, 'r', encoding='utf-8') as f:
+            html = f.read()
+        self.assertIn('id="btnCentrarBorrador"', html)
+        self.assertIn('id="btnAlinearCentro"', html)
+        self.assertIn('id="btnAlinearIzq"', html)
+        self.assertIn('function setAlineacionTexto', html)
+        self.assertIn('function toggleCentrarTextoBorrador', html)
+
 
 if __name__ == '__main__':
     unittest.main()

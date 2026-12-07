@@ -163,6 +163,9 @@
             class="w-full bg-[#05110a] border border-emerald-900/80 rounded-2xl p-3.5 text-sm text-slate-100 placeholder-emerald-700/60 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent transition resize-none"></textarea>
           
           <div class="absolute bottom-3 right-3 flex items-center gap-1.5">
+            <button type="button" id="btnCentrarBorrador" onclick="toggleCentrarTextoBorrador()" title="Centrar el texto en la publicación" class="text-xs text-emerald-300 hover:text-white bg-[#092015]/95 border border-emerald-800 px-2 py-1 rounded-lg transition flex items-center gap-1 shadow">
+              <i class="fas fa-align-center"></i> <span>Centrar</span>
+            </button>
             <button type="button" onclick="resetearAplicacionCompleta(true)" title="Limpiar y empezar desde cero" class="text-xs text-emerald-400 hover:text-white bg-[#092015]/95 border border-emerald-800 px-2 py-1 rounded-lg transition flex items-center gap-1 shadow">
               <i class="fas fa-trash-can"></i> Limpiar
             </button>
@@ -296,6 +299,16 @@
 
         <!-- ACCIONES RÁPIDAS -->
         <div class="flex items-center space-x-1.5">
+          <div class="flex items-center bg-[#05110a] border border-emerald-900/70 rounded-xl p-0.5" title="Alineación del texto de la publicación">
+            <button type="button" id="btnAlinearIzq" onclick="setAlineacionTexto('left')" title="Alinear texto a la izquierda"
+              class="text-xs px-2 py-1.5 rounded-lg bg-emerald-700 text-white transition flex items-center gap-1">
+              <i class="fas fa-align-left"></i>
+            </button>
+            <button type="button" id="btnAlinearCentro" onclick="setAlineacionTexto('center')" title="Centrar texto en la publicación"
+              class="text-xs px-2 py-1.5 rounded-lg text-emerald-300/80 hover:text-white transition flex items-center gap-1">
+              <i class="fas fa-align-center"></i> <span class="hidden sm:inline">Centrar</span>
+            </button>
+          </div>
           <button onclick="compartirNativo()" title="Compartir nativo desde tablet o móvil" 
             class="text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 transition flex items-center gap-1.5">
             <i class="fas fa-share-nodes"></i> <span class="hidden sm:inline">Compartir</span>
@@ -741,6 +754,71 @@
     let plataformaActual = 'x';
     let datosGenerados = null;
     let urlImagenActual = 'https://www.cbcartama.com/img/logo.webp';
+    const alineacionPorRed = {
+      x: 'left',
+      instagram: 'left',
+      facebook: 'left',
+      whatsapp: 'left',
+      tiktok: 'left',
+      web: 'left'
+    };
+
+    const SELECTORES_TEXTO_RED = {
+      x: ['preview-x-text'],
+      instagram: ['preview-instagram-text'],
+      facebook: ['preview-facebook-text'],
+      whatsapp: ['preview-whatsapp-text'],
+      tiktok: ['preview-tiktok-caption'],
+      web: ['preview-web-title', 'preview-web-body']
+    };
+
+    function _aplicarAlineacionDOM(red, alineacion) {
+      const ids = SELECTORES_TEXTO_RED[red] || [];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('text-center', alineacion === 'center');
+      });
+    }
+
+    function _refrescarBotonesAlineacion() {
+      const actual = alineacionPorRed[plataformaActual] || 'left';
+      const btnIzq = document.getElementById('btnAlinearIzq');
+      const btnCentro = document.getElementById('btnAlinearCentro');
+      if (btnIzq) {
+        btnIzq.className = actual === 'left'
+          ? 'text-xs px-2 py-1.5 rounded-lg bg-emerald-700 text-white transition flex items-center gap-1 font-bold'
+          : 'text-xs px-2 py-1.5 rounded-lg text-emerald-300/80 hover:text-white transition flex items-center gap-1';
+      }
+      if (btnCentro) {
+        btnCentro.className = actual === 'center'
+          ? 'text-xs px-2 py-1.5 rounded-lg bg-yellow-500 text-slate-950 transition flex items-center gap-1 font-bold shadow'
+          : 'text-xs px-2 py-1.5 rounded-lg text-emerald-300/80 hover:text-white transition flex items-center gap-1';
+      }
+    }
+
+    function setAlineacionTexto(alineacion, aplicarATodas = false) {
+      const redes = aplicarATodas ? Object.keys(alineacionPorRed) : [plataformaActual];
+      redes.forEach(red => {
+        alineacionPorRed[red] = alineacion;
+        _aplicarAlineacionDOM(red, alineacion);
+      });
+      _refrescarBotonesAlineacion();
+    }
+
+    function toggleCentrarTextoBorrador() {
+      const tb = document.getElementById('textoBase');
+      const btn = document.getElementById('btnCentrarBorrador');
+      if (!tb) return;
+      const centrar = !tb.classList.contains('text-center');
+      tb.classList.toggle('text-center', centrar);
+      setAlineacionTexto(centrar ? 'center' : 'left', true);
+      if (btn) {
+        btn.className = centrar
+          ? 'text-xs text-slate-950 font-bold bg-yellow-500 border border-yellow-400 px-2 py-1 rounded-lg transition flex items-center gap-1 shadow'
+          : 'text-xs text-emerald-300 hover:text-white bg-[#092015]/95 border border-emerald-800 px-2 py-1 rounded-lg transition flex items-center gap-1 shadow';
+      }
+    }
 
     // Manejo de pestañas móviles
     function setMobileView(view) {
@@ -783,6 +861,7 @@
       document.querySelectorAll('.platform-view').forEach(v => v.classList.add('hidden'));
       const activeView = document.getElementById(`view-${plataforma}`);
       if (activeView) activeView.classList.remove('hidden');
+      _refrescarBotonesAlineacion();
     }
 
     // CONTROL DE SEGURIDAD: CHECKBOX OBLIGATORIO PARA ACTIVAR CADA BOTÓN DE PUBLICAR
@@ -2369,9 +2448,17 @@
     // RESET TOTAL DE LA APLICACIÓN AL ARRANCAR (DESDE CERO)
     // ==============================================================
     function resetearAplicacionCompleta(conAviso = false) {
-      // 1. Limpiar campos de texto principales
+      // 1. Limpiar campos de texto principales y restaurar alineación
       const tb = document.getElementById('textoBase');
-      if (tb) tb.value = '';
+      if (tb) {
+        tb.value = '';
+        tb.classList.remove('text-center');
+      }
+      const btnCentrarBorrador = document.getElementById('btnCentrarBorrador');
+      if (btnCentrarBorrador) {
+        btnCentrarBorrador.className = 'text-xs text-emerald-300 hover:text-white bg-[#092015]/95 border border-emerald-800 px-2 py-1 rounded-lg transition flex items-center gap-1 shadow';
+      }
+      setAlineacionTexto('left', true);
 
       // 2. Limpiar archivos subidos y estados de fotos
       const fi = document.getElementById('fileInput');

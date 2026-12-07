@@ -2,6 +2,14 @@
 
 Todas las novedades y modificaciones de `RedesSociales` quedan registradas en este archivo.
 
+## [1.2.1] - 2026-12-07
+
+### Añadido
+- **Opción de Centrar Texto en Borrador y Publicaciones (`templates/index.html`):**
+  - Añadido botón `Centrar` en la barra de redacción (`#textoBase`) que centra tanto el borrador como las 6 vistas previas simultáneamente.
+  - Añadidos botones de alineación (`Izquierda` / `Centrar`) en la barra de Acciones Rápidas de las publicaciones para controlar la alineación independiente por canal (`X`, `Instagram`, `Facebook`, `WhatsApp`, `TikTok` y `Web Club`).
+  - Añadida prueba unitaria en `tests/test_app.py` verificando la presencia de los controles y funciones de alineación.
+
 ## [1.2.0] - 2026-12-07
 
 ### Mejorado
