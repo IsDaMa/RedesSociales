@@ -2,6 +2,19 @@
 
 Todas las novedades y modificaciones de `RedesSociales` quedan registradas en este archivo.
 
+## [1.5.0] - 2026-12-08
+
+### Añadido y Mejorado
+- **Estudio de Vídeo Animado TikTok (`templates/index.html`):**
+  - Añadido selector **Texto en el vídeo** (`#tiktokModoTexto`): modo `auto` (muestra el texto entero en pantalla si cabe en <=4 líneas o lo divide en partes animadas `PARTE 1/N` con fundido suave si es largo), `entero` o `partes`.
+  - Mejorada la animación `dibujarFotoAnimadaVertical()` en `720x1280` (`9:16`): si la foto es horizontal o cuadrada, muestra fondo ambiental difuminado + fotografía **entera** sin recortar con efecto Ken Burns; si hay varias fotos, realiza transiciones encadenadas.
+  - Corregido el ritmo de grabación usando tiempo real (`performance.now()`) independiente de los Hz del monitor y asegurada la carga previa sin bloqueos CORS (`_cargarImagenesSegurasParaVideo()`).
+  - La vista previa real del vídeo generado (`#preview-tiktok-video` con controles `play/pause/seek`) reemplaza la superposición del mockup al generarse, mostrando estado en vivo (`#tiktokVideoStatusBadge`) antes de confirmar la publicación.
+- **Conversión Garantizada a MP4 H.264 y Validación TikTok (`start.py`, `requirements.txt`):**
+  - Añadido `_convertir_video_a_mp4_h264()` con `imageio-ffmpeg` / `ffmpeg` para convertir grabaciones `.webm` del navegador a `.mp4` real (`libx264` + `faststart`) compatible con TikTok y Buffer.
+  - `/api/publicar_red` exige vídeo generado para `red == 'tiktok'`, restaura el `.mp4` desde Supabase si hace falta y soporta opcionalmente `WEBHOOK_TIKTOK` o el webhook general de Make.
+  - Añadidas pruebas unitarias para TikTok y conversión MP4 en `tests/test_app.py`.
+
 ## [1.4.1] - 2026-12-08
 
 ### Corregido

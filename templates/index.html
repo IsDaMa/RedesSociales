@@ -601,40 +601,42 @@
             <!-- Smartphone 9:16 -->
             <div class="md:col-span-5 max-w-[260px] mx-auto w-full aspect-[9/16] bg-black rounded-[32px] border-4 border-emerald-900 relative overflow-hidden shadow-2xl flex flex-col justify-between p-3.5 text-white">
               <img id="preview-tiktok-img" src="https://www.cbcartama.com/img/logo.webp" class="absolute inset-0 w-full h-full object-contain opacity-95">
-              <video id="preview-tiktok-video" class="hidden absolute inset-0 w-full h-full object-cover" autoplay loop muted playsinline></video>
-              <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/90 pointer-events-none"></div>
+              <video id="preview-tiktok-video" class="hidden absolute inset-0 w-full h-full object-contain bg-black z-20" controls autoplay loop muted playsinline></video>
+              <div id="tiktokOverlayMockup" class="relative z-10 flex flex-col justify-between h-full">
+                <div class="absolute -inset-3.5 bg-gradient-to-b from-black/50 via-transparent to-black/90 pointer-events-none"></div>
 
-              <div class="relative z-10 flex justify-between items-center text-xs font-bold pt-1">
-                <span>Siguiendo</span>
-                <span class="border-b-2 border-yellow-400 pb-0.5">Para ti</span>
-                <i class="fas fa-magnifying-glass text-xs"></i>
-              </div>
-
-              <!-- Gancho 0-3s -->
-              <div class="relative z-10 text-center my-auto px-1">
-                <span id="preview-tiktok-hook" class="inline-block bg-yellow-400 text-slate-950 font-black text-xs px-2.5 py-1.5 rounded-lg shadow-lg uppercase tracking-wide">
-                  ¡DÍA DE PARTIDO! 🏀
-                </span>
-              </div>
-
-              <!-- Info inferior -->
-              <div class="relative z-10 flex items-end justify-between">
-                <div class="space-y-1 max-w-[75%]">
-                  <p class="font-bold text-xs text-yellow-400">@cbcartama</p>
-                  <p class="text-[11px] text-slate-200 line-clamp-2" id="preview-tiktok-caption">
-                    Final de infarto en la Ciudad Deportiva de Cártama 🔥💚💛 #CBCártama #BasketTok
-                  </p>
-                  <p class="text-[10px] text-slate-300 flex items-center gap-1.5 truncate">
-                    <i class="fas fa-music text-[9px] text-yellow-400"></i>
-                    <span id="preview-tiktok-audio">Sonido original - CB Cártama</span>
-                  </p>
+                <div class="relative z-10 flex justify-between items-center text-xs font-bold pt-1">
+                  <span>Siguiendo</span>
+                  <span class="border-b-2 border-yellow-400 pb-0.5">Para ti</span>
+                  <i class="fas fa-magnifying-glass text-xs"></i>
                 </div>
 
-                <div class="flex flex-col items-center space-y-3 text-slate-100 text-center text-xs">
-                  <div class="w-7 h-7 rounded-full bg-emerald-700 flex items-center justify-center font-bold text-xs text-yellow-300">CB</div>
-                  <div><i class="fas fa-heart text-base text-yellow-400"></i><p class="text-[9px]">14.8k</p></div>
-                  <div><i class="fas fa-comment-dots text-base"></i><p class="text-[9px]">210</p></div>
-                  <div><i class="fas fa-bookmark text-base"></i><p class="text-[9px]">740</p></div>
+                <!-- Gancho 0-3s -->
+                <div class="relative z-10 text-center my-auto px-1">
+                  <span id="preview-tiktok-hook" class="inline-block bg-yellow-400 text-slate-950 font-black text-xs px-2.5 py-1.5 rounded-lg shadow-lg uppercase tracking-wide">
+                    ¡DÍA DE PARTIDO! 🏀
+                  </span>
+                </div>
+
+                <!-- Info inferior -->
+                <div class="relative z-10 flex items-end justify-between">
+                  <div class="space-y-1 max-w-[75%]">
+                    <p class="font-bold text-xs text-yellow-400">@cbcartama</p>
+                    <p contenteditable="true" spellcheck="false" class="text-[11px] text-slate-200 whitespace-pre-line focus:outline-none max-h-20 overflow-y-auto" id="preview-tiktok-caption">
+                      Final de infarto en la Ciudad Deportiva de Cártama 🔥💚💛 #CBCártama #BasketTok
+                    </p>
+                    <p class="text-[10px] text-slate-300 flex items-center gap-1.5 truncate">
+                      <i class="fas fa-music text-[9px] text-yellow-400"></i>
+                      <span id="preview-tiktok-audio">Sonido original - CB Cártama</span>
+                    </p>
+                  </div>
+
+                  <div class="flex flex-col items-center space-y-3 text-slate-100 text-center text-xs">
+                    <div class="w-7 h-7 rounded-full bg-emerald-700 flex items-center justify-center font-bold text-xs text-yellow-300">CB</div>
+                    <div><i class="fas fa-heart text-base text-yellow-400"></i><p class="text-[9px]">14.8k</p></div>
+                    <div><i class="fas fa-comment-dots text-base"></i><p class="text-[9px]">210</p></div>
+                    <div><i class="fas fa-bookmark text-base"></i><p class="text-[9px]">740</p></div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -687,22 +689,35 @@
 
           <!-- PANEL DE SUPERVISIÓN Y PUBLICACIÓN SEGURA 1 A 1 EN TIKTOK -->
           <div class="mt-4 p-3.5 bg-[#05110a] border border-emerald-900/80 rounded-2xl space-y-2.5 max-w-lg mx-auto">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#071910] border border-emerald-900/70 rounded-xl p-2.5">
+              <label for="tiktokModoTexto" class="text-[11px] font-semibold text-emerald-300 flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-align-center text-yellow-400"></i> Texto en el vídeo:
+              </label>
+              <select id="tiktokModoTexto" class="bg-slate-950 border border-emerald-800 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-100 focus:outline-none focus:ring-1 focus:ring-yellow-400">
+                <option value="auto" selected>Automático (entero si cabe, por partes si es largo)</option>
+                <option value="entero">Siempre entero en pantalla</option>
+                <option value="partes">Siempre por partes animadas</option>
+              </select>
+            </div>
             <!-- Botón Generador de Vídeo Automático -->
             <button id="btnGenerarVideoTikTok" onclick="generarVideoTikTokAutomatico()" 
               class="w-full bg-gradient-to-r from-emerald-600 via-green-600 to-yellow-500 hover:opacity-95 text-slate-950 font-black py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg transition">
               <i class="fas fa-clapperboard"></i>
-              <span id="btnGenerarVideoText">🎬 Generar Vídeo Motion Graphics (9:16)</span>
+              <span id="btnGenerarVideoText">🎬 Generar y Previsualizar Vídeo Animado (9:16)</span>
             </button>
+            <div id="tiktokVideoStatusBadge" class="text-[11px] text-emerald-300/80 bg-[#071910] border border-emerald-900/60 rounded-xl px-3 py-2">
+              🟡 Pulsa arriba para montar el vídeo animado con la foto y ver la vista previa real antes de publicar.
+            </div>
 
             <label class="flex items-start gap-2.5 text-xs text-emerald-200 cursor-pointer select-none">
               <input type="checkbox" id="checkSeguridad_tiktok" onchange="toggleBotonPublicar('tiktok')" class="w-4 h-4 mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 bg-slate-900 border-emerald-800">
-              <span class="font-medium">He revisado el vídeo/guion y confirmo la subida a <strong>TikTok</strong></span>
+              <span class="font-medium">He previsualizado el vídeo generado y confirmo su publicación en <strong>TikTok</strong></span>
             </label>
             <div class="flex gap-2">
               <button id="btnPublicar_tiktok" disabled onclick="publicarEnTikTok()" 
                 class="flex-1 py-3 px-4 rounded-xl font-bold flex items-center justify-center gap-2 text-xs transition bg-slate-800 text-slate-500 border border-slate-700/60 cursor-not-allowed">
                 <i class="fab fa-tiktok text-sm"></i>
-                <span>🎵 Subir a TikTok Creator Center</span>
+                <span>🎵 Publicar en TikTok (Make + Buffer)</span>
               </button>
               <button id="btnDescargarVideo" class="hidden bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-400 font-bold py-3 px-3 rounded-xl border border-yellow-500/40 text-xs flex items-center justify-center gap-1.5 transition whitespace-nowrap" onclick="descargarVideoActual()" title="Descargar archivo MP4">
                 <i class="fas fa-video"></i> MP4
@@ -1006,25 +1021,33 @@
       }
 
       // 4. TikTok (vía Make & Buffer)
+      if (videoSubiendoPromise) {
+        setStatus('tiktok', '<i class="fas fa-spinner fa-spin text-yellow-400"></i> Subiendo MP4...');
+        await videoSubiendoPromise;
+      }
       const txtTiktok = document.getElementById('preview-tiktok-caption').innerText;
-      try {
-        const resTk = await fetch('/api/publicar_red', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            red: 'tiktok', 
-            texto: txtTiktok, 
-            url_imagen: urlImagenActual, 
-            url_video: urlVideoActual 
-          })
-        }).then(r => r.json());
-        if (resTk.success) {
-          setStatus('tiktok', '<i class="fas fa-circle-check"></i> Publicado en TikTok', true);
-        } else {
-          setStatus('tiktok', '<i class="fas fa-triangle-exclamation text-amber-400"></i> ' + (resTk.error || 'Aviso en TikTok'));
+      if (!urlVideoActual) {
+        setStatus('tiktok', '<i class="fas fa-triangle-exclamation text-amber-400"></i> Genera antes el vídeo en la pestaña TikTok');
+      } else {
+        try {
+          const resTk = await fetch('/api/publicar_red', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              red: 'tiktok', 
+              texto: txtTiktok, 
+              url_imagen: urlImagenActual, 
+              url_video: urlVideoActual 
+            })
+          }).then(r => r.json());
+          if (resTk.success) {
+            setStatus('tiktok', '<i class="fas fa-circle-check"></i> Publicado en TikTok', true);
+          } else {
+            setStatus('tiktok', '<i class="fas fa-triangle-exclamation text-amber-400"></i> ' + (resTk.error || 'Aviso en TikTok'));
+          }
+        } catch (e) {
+          setStatus('tiktok', '<i class="fas fa-circle-xmark text-red-400"></i> Error');
         }
-      } catch (e) {
-        setStatus('tiktok', '<i class="fas fa-circle-xmark text-red-400"></i> Error');
       }
 
       // 5. Web Oficial
@@ -1095,6 +1118,7 @@
     let fotosSubidasImgObjects = [];
     let urlVideoActual = null;
     let videoBlobActual = null;
+    let videoSubiendoPromise = null;
 
     function handleFileSelect(event) {
       const files = Array.from(event.target.files).slice(0, 4);
@@ -1326,45 +1350,221 @@
     // ==============================================================
     // 2. GENERADOR DE VÍDEO VERTICAL AUTOMÁTICO (TIKTOK / REELS 9:16)
     // ==============================================================
-    function generarVideoTikTokAutomatico() {
+    function _normalizarSrcParaCanvas(url) {
+      if (!url) return '';
+      const idx = url.indexOf('/uploads/');
+      if (idx !== -1 && (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || url.startsWith(location.origin))) {
+        return url.slice(idx);
+      }
+      return url;
+    }
+
+    function _cargarUnaImagenCanvas(src) {
+      return new Promise(resolve => {
+        if (!src) return resolve(null);
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        const timer = setTimeout(() => resolve(im.complete && im.naturalWidth > 0 ? im : null), 4500);
+        im.onload = () => { clearTimeout(timer); resolve(im); };
+        im.onerror = () => { clearTimeout(timer); resolve(null); };
+        im.src = _normalizarSrcParaCanvas(src);
+      });
+    }
+
+    async function _cargarImagenesSegurasParaVideo() {
+      let listas = (typeof fotosSubidasImgObjects !== 'undefined' && fotosSubidasImgObjects.length > 0)
+        ? fotosSubidasImgObjects.filter(im => im.complete && im.naturalWidth > 0)
+        : [];
+      if (listas.length > 0) return listas;
+
+      const cargada = await _cargarUnaImagenCanvas(urlImagenActual);
+      if (cargada) return [cargada];
+      if (logoOficialCartel && logoOficialCartel.complete && logoOficialCartel.naturalWidth > 0) {
+        return [logoOficialCartel];
+      }
+      return [];
+    }
+
+    function _obtenerTextoParaVideoTikTok() {
+      const capEl = document.getElementById('preview-tiktok-caption');
+      const baseEl = document.getElementById('textoBase');
+      const capTxt = (capEl ? capEl.innerText : '').trim();
+      const baseTxt = (baseEl ? baseEl.value : '').trim();
+      const esPlaceholder = !capTxt
+        || capTxt.startsWith('Descripción oficial y sonido sugerido')
+        || capTxt.startsWith('Final de infarto en la Ciudad Deportiva de Cártama');
+      return (!esPlaceholder ? capTxt : (baseTxt || capTxt)) || 'Club Baloncesto Cártama · Orgullo verde y amarillo';
+    }
+
+    function dividirLineasCanvas(ctx, text, maxWidth) {
+      if (!text) return [];
+      const parrafos = String(text).replace(/\r\n/g, '\n').split('\n');
+      const lineas = [];
+      for (const parrafo of parrafos) {
+        const clean = parrafo.trim();
+        if (!clean) continue;
+        const words = clean.split(/\s+/);
+        let line = '';
+        for (let i = 0; i < words.length; i++) {
+          const testLine = line ? `${line} ${words[i]}` : words[i];
+          if (ctx.measureText(testLine).width > maxWidth && line) {
+            lineas.push(line);
+            line = words[i];
+          } else {
+            line = testLine;
+          }
+        }
+        if (line) lineas.push(line);
+      }
+      return lineas;
+    }
+
+    function dividirTextoEnBloquesVideo(ctx, text, maxWidth, modo = 'auto') {
+      const medir = (size) => {
+        ctx.font = `600 ${size}px Montserrat, sans-serif`;
+        return dividirLineasCanvas(ctx, text, maxWidth);
+      };
+
+      let fontSize = 21;
+      let lineas = medir(fontSize);
+
+      if (modo === 'entero') {
+        while (lineas.length > 7 && fontSize > 13) {
+          fontSize -= 2;
+          lineas = medir(fontSize);
+        }
+        return { fontSize, lineHeight: Math.round(fontSize * 1.38), bloques: [lineas.slice(0, 8)] };
+      }
+
+      if (modo === 'auto' && lineas.length <= 4) {
+        fontSize = lineas.length <= 2 ? 23 : 21;
+        lineas = medir(fontSize);
+        return { fontSize, lineHeight: Math.round(fontSize * 1.38), bloques: [lineas] };
+      }
+
+      fontSize = 20;
+      lineas = medir(fontSize);
+      const lineasPorBloque = modo === 'partes' ? 3 : 4;
+      const bloques = [];
+      for (let i = 0; i < lineas.length; i += lineasPorBloque) {
+        bloques.push(lineas.slice(i, i + lineasPorBloque));
+      }
+      if (!bloques.length) bloques.push(['Club Baloncesto Cártama']);
+      return { fontSize, lineHeight: Math.round(fontSize * 1.4), bloques };
+    }
+
+    function dibujarFotoAnimadaVertical(ctx, img, zoom, panX, panY) {
+      if (!img || !img.complete || !img.naturalWidth) return;
+      const ratio = img.naturalWidth / img.naturalHeight;
+
+      if (ratio <= 0.62) {
+        // Foto ya vertical (9:16): encuadre completo con Ken Burns suave
+        ctx.save();
+        ctx.translate(360 + panX, 640 + panY);
+        ctx.scale(zoom, zoom);
+        const scale = Math.max(720 / img.naturalWidth, 1280 / img.naturalHeight);
+        const nw = img.naturalWidth * scale;
+        const nh = img.naturalHeight * scale;
+        ctx.drawImage(img, -nw / 2, -nh / 2, nw, nh);
+        ctx.restore();
+        return;
+      }
+
+      // Foto horizontal, cuadrada o 3:4: fondo difuminado + foto ENTERA animada en zona segura central
+      ctx.save();
+      const bgScale = Math.max(720 / img.naturalWidth, 1280 / img.naturalHeight) * 1.06;
+      const bgW = img.naturalWidth * bgScale;
+      const bgH = img.naturalHeight * bgScale;
+      if (typeof ctx.filter !== 'undefined') ctx.filter = 'blur(20px) brightness(0.42)';
+      ctx.drawImage(img, 360 - bgW / 2, 640 - bgH / 2, bgW, bgH);
+      ctx.restore();
+
+      const maxBoxW = 656;
+      const maxBoxH = 680;
+      const fitScale = Math.min(maxBoxW / img.naturalWidth, maxBoxH / img.naturalHeight);
+      const drawW = img.naturalWidth * fitScale;
+      const drawH = img.naturalHeight * fitScale;
+      const centerX = 360 + panX;
+      const centerY = 585 + panY;
+
+      ctx.save();
+      roundRect(ctx, centerX - drawW / 2, centerY - drawH / 2, drawW, drawH, 22, false, false);
+      ctx.clip();
+      ctx.translate(centerX, centerY);
+      ctx.scale(zoom, zoom);
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(234, 179, 8, 0.55)';
+      ctx.lineWidth = 3;
+      roundRect(ctx, centerX - drawW / 2, centerY - drawH / 2, drawW, drawH, 22, false, true);
+      ctx.restore();
+    }
+
+    async function generarVideoTikTokAutomatico() {
       const btn = document.getElementById('btnGenerarVideoTikTok');
       const btnTxt = document.getElementById('btnGenerarVideoText');
+      const statusBadge = document.getElementById('tiktokVideoStatusBadge');
       const origTxt = btnTxt.innerHTML;
       btn.disabled = true;
-      btnTxt.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Renderizando animación 9:16...';
+      btnTxt.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Preparando fotos y texto...';
+      if (statusBadge) statusBadge.textContent = '⏳ Montando animación vertical 9:16 con la foto y texto...';
+
+      urlVideoActual = null;
+      const fotosParaAnimar = await _cargarImagenesSegurasParaVideo();
 
       const vCanvas = document.createElement('canvas');
-      vCanvas.width = 1080;
-      vCanvas.height = 1920;
+      vCanvas.width = 720;
+      vCanvas.height = 1280;
       const vCtx = vCanvas.getContext('2d');
 
+      const catElem = document.getElementById('cartelCategoria');
+      const categoria = (catElem ? catElem.value : 'CB CÁRTAMA').toUpperCase();
+      const titElem = document.getElementById('cartelTitular');
+      const titular = (titElem ? titElem.value : '¡ORGULLO CÁRTAMA!').toUpperCase();
+      const modoTextoEl = document.getElementById('tiktokModoTexto');
+      const modoTexto = modoTextoEl ? modoTextoEl.value : 'auto';
+      const copyTexto = _obtenerTextoParaVideoTikTok();
+
+      const layoutTexto = dividirTextoEnBloquesVideo(vCtx, copyTexto, 620, modoTexto);
+      const numBloques = layoutTexto.bloques.length;
+      const duracionMs = numBloques === 1
+        ? 6000
+        : Math.min(20000, Math.max(7000, numBloques * 3200));
+
+      const mimeCandidatos = [
+        'video/mp4;codecs=avc1.42E01E',
+        'video/mp4;codecs=avc1',
+        'video/mp4',
+        'video/webm;codecs=vp8',
+        'video/webm'
+      ];
+      const mimeElegido = mimeCandidatos.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)) || '';
       const stream = vCanvas.captureStream(30);
-      let options = { mimeType: 'video/webm;codecs=vp9' };
-      if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-        options = { mimeType: 'video/webm' };
-        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-          options = { mimeType: 'video/mp4' };
-        }
-      }
 
       let recorder;
       try {
-        recorder = new MediaRecorder(stream, options);
+        recorder = mimeElegido ? new MediaRecorder(stream, { mimeType: mimeElegido, videoBitsPerSecond: 2500000 }) : new MediaRecorder(stream);
       } catch (e) {
         recorder = new MediaRecorder(stream);
       }
 
       const chunks = [];
-      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
       recorder.onstop = () => {
-        videoBlobActual = new Blob(chunks, { type: recorder.mimeType || 'video/mp4' });
+        const realMime = recorder.mimeType || mimeElegido || 'video/webm';
+        const isMp4 = realMime.toLowerCase().includes('mp4');
+        videoBlobActual = new Blob(chunks, { type: realMime });
         const videoLocalUrl = URL.createObjectURL(videoBlobActual);
 
         const videoElem = document.getElementById('preview-tiktok-video');
         const imgElem = document.getElementById('preview-tiktok-img');
+        const overlayMockup = document.getElementById('tiktokOverlayMockup');
         if (videoElem && imgElem) {
           videoElem.src = videoLocalUrl;
           imgElem.classList.add('hidden');
+          if (overlayMockup) overlayMockup.classList.add('hidden');
           videoElem.classList.remove('hidden');
           videoElem.play().catch(() => {});
         }
@@ -1372,190 +1572,168 @@
         const btnD = document.getElementById('btnDescargarVideo');
         if (btnD) btnD.classList.remove('hidden');
 
+        const segTxt = (duracionMs / 1000).toFixed(1).replace('.0', '');
+        const partesInfo = numBloques > 1 ? `${numBloques} partes` : 'texto entero';
+        if (statusBadge) {
+          statusBadge.textContent = `⏳ Vista previa lista (${segTxt}s · ${partesInfo}). Convirtiendo y subiendo MP4 H.264...`;
+        }
+
         const fd = new FormData();
-        fd.append('video', videoBlobActual, 'video_tiktok_cartama.mp4');
-        fetch('/api/upload', { method: 'POST', body: fd })
+        fd.append('video', videoBlobActual, isMp4 ? 'video_tiktok_cartama.mp4' : 'video_tiktok_cartama.webm');
+        videoSubiendoPromise = fetch('/api/upload', { method: 'POST', body: fd })
           .then(r => r.json())
           .then(data => {
-            if (data.url) urlVideoActual = data.url;
+            if (data.url) {
+              urlVideoActual = data.url;
+              if (statusBadge) {
+                statusBadge.textContent = `🟢 Vídeo MP4 listo (${segTxt}s · ${partesInfo}) · Puedes revisarlo arriba antes de publicar.`;
+              }
+            } else {
+              if (statusBadge) statusBadge.textContent = '⚠️ Error subiendo el vídeo MP4 al servidor.';
+            }
           })
-          .catch(() => {});
+          .catch(() => {
+            if (statusBadge) statusBadge.textContent = '⚠️ Error de red subiendo el vídeo al servidor.';
+          })
+          .finally(() => { videoSubiendoPromise = null; });
 
         btn.disabled = false;
         btnTxt.innerHTML = origTxt;
-        mostrarToast('🎉 ¡Vídeo vertical generado con éxito! Reproduciéndose en el móvil.');
+        mostrarToast(`🎬 ¡Vídeo 9:16 (${segTxt}s · ${partesInfo}) listo en la vista previa!`);
       };
 
+      btnTxt.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> Renderizando ${Math.round(duracionMs / 1000)}s (${numBloques} ${numBloques === 1 ? 'bloque' : 'partes'})...`;
       recorder.start();
-
-      const totalFrames = 150; // 5 segundos a 30 FPS
-      let frame = 0;
-
-      // Obtener textos: cabecera, categoría, titular y copy completo (se muestran de una vez)
-      const catElem = document.getElementById('cartelCategoria');
-      const categoria = (catElem ? catElem.value : 'CB CÁRTAMA').toUpperCase();
-      const titElem = document.getElementById('cartelTitular');
-      const titular = (titElem ? titElem.value : '¡ORGULLO CÁRTAMA!').toUpperCase();
-      const captionElem = document.getElementById('preview-tiktok-caption');
-      const copyTexto = (captionElem ? captionElem.innerText : '').trim() || 'Club Baloncesto Cártama · Baloncesto y valores en la Ciudad Deportiva';
-
-      // Fotos a animar
-      let fotosParaAnimar = (typeof fotosSubidasImgObjects !== 'undefined' && fotosSubidasImgObjects.length > 0)
-        ? fotosSubidasImgObjects.filter(im => im.complete && im.naturalWidth > 0)
-        : [];
-
-      if (!fotosParaAnimar.length) {
-        const fbImg = new Image();
-        fbImg.crossOrigin = 'anonymous';
-        fbImg.src = urlImagenActual;
-        fotosParaAnimar = [fbImg];
-      }
+      const startTime = performance.now();
 
       function animarPaso() {
-        if (frame >= totalFrames) {
+        const elapsed = performance.now() - startTime;
+        if (elapsed >= duracionMs) {
           recorder.stop();
           return;
         }
 
-        const t = frame / totalFrames; // 0.0 a 1.0
+        const t = Math.min(1, elapsed / duracionMs);
 
         // 1. Fondo base oscuro
         vCtx.fillStyle = '#030c06';
-        vCtx.fillRect(0, 0, 1080, 1920);
+        vCtx.fillRect(0, 0, 720, 1280);
 
-        // 2. Animación fluida de la foto o fotos (Sin tapar, máxima nitidez)
+        // 2. Animación fluida Ken Burns de 1 o varias fotos
         const numFotos = fotosParaAnimar.length;
         if (numFotos === 1) {
-          // 1 sola foto: Zoom suave cinemático Ken Burns (1.0 -> 1.12)
-          const zoom = 1.0 + t * 0.12;
-          const panX = Math.sin(t * Math.PI) * 20;
-          dibujarFotoKenBurns(vCtx, fotosParaAnimar[0], zoom, panX, 0);
-        } else {
-          // Múltiples fotos: Transición y fundido suave entre cada una
+          const zoom = 1.0 + t * 0.09;
+          const panX = Math.sin(t * Math.PI) * 14;
+          dibujarFotoAnimadaVertical(vCtx, fotosParaAnimar[0], zoom, panX, 0);
+        } else if (numFotos > 1) {
           const seg = 1.0 / numFotos;
           const idx = Math.min(Math.floor(t / seg), numFotos - 1);
           const nextIdx = (idx + 1) % numFotos;
-          const p = (t - idx * seg) / seg; // 0.0 a 1.0 dentro de esta foto
+          const p = (t - idx * seg) / seg;
 
-          const zoom1 = 1.0 + p * 0.10;
-          dibujarFotoKenBurns(vCtx, fotosParaAnimar[idx], zoom1, 0, 0);
-
-          // Fundido encadenado en los últimos instantes de cada foto
-          if (p > 0.75) {
-            const fade = (p - 0.75) / 0.25;
-            const zoom2 = 1.0 + (p - 0.75) * 0.04;
+          dibujarFotoAnimadaVertical(vCtx, fotosParaAnimar[idx], 1.0 + p * 0.08, 0, 0);
+          if (p > 0.78) {
+            const fade = (p - 0.78) / 0.22;
             vCtx.save();
             vCtx.globalAlpha = fade;
-            dibujarFotoKenBurns(vCtx, fotosParaAnimar[nextIdx], zoom2, 0, 0);
+            dibujarFotoAnimadaVertical(vCtx, fotosParaAnimar[nextIdx], 1.0 + (p - 0.78) * 0.04, 0, 0);
             vCtx.restore();
           }
         }
 
-        // 3. Degradado suave superior e inferior para legibilidad (deja libre el 80% del centro)
-        // Sombra superior suave
-        const gradTop = vCtx.createLinearGradient(0, 0, 0, 320);
-        gradTop.addColorStop(0, 'rgba(2, 9, 5, 0.92)');
-        gradTop.addColorStop(0.6, 'rgba(2, 9, 5, 0.45)');
+        // 3. Degradados superior e inferior para máxima legibilidad
+        const gradTop = vCtx.createLinearGradient(0, 0, 0, 250);
+        gradTop.addColorStop(0, 'rgba(2, 9, 5, 0.94)');
+        gradTop.addColorStop(0.65, 'rgba(2, 9, 5, 0.55)');
         gradTop.addColorStop(1, 'rgba(2, 9, 5, 0.0)');
         vCtx.fillStyle = gradTop;
-        vCtx.fillRect(0, 0, 1080, 320);
+        vCtx.fillRect(0, 0, 720, 250);
 
-        // Sombra inferior suave (donde va el texto para no tapar la foto central)
-        const gradBottom = vCtx.createLinearGradient(0, 1420, 0, 1920);
+        const gradBottom = vCtx.createLinearGradient(0, 880, 0, 1280);
         gradBottom.addColorStop(0, 'rgba(2, 9, 5, 0.0)');
-        gradBottom.addColorStop(0.3, 'rgba(2, 9, 5, 0.65)');
-        gradBottom.addColorStop(1, 'rgba(2, 9, 5, 0.95)');
+        gradBottom.addColorStop(0.28, 'rgba(2, 9, 5, 0.78)');
+        gradBottom.addColorStop(1, 'rgba(2, 9, 5, 0.97)');
         vCtx.fillStyle = gradBottom;
-        vCtx.fillRect(0, 1420, 1080, 500);
+        vCtx.fillRect(0, 880, 720, 400);
 
-        // 4. CABECERA OFICIAL (Se muestra de una vez)
+        // 4. CABECERA OFICIAL
         vCtx.textAlign = 'center';
-        if (logoOficialCartel.complete && logoOficialCartel.naturalWidth > 0) {
-          try { vCtx.drawImage(logoOficialCartel, 540 - 50, 60, 100, 100); } catch(e){}
+        if (logoOficialCartel && logoOficialCartel.complete && logoOficialCartel.naturalWidth > 0) {
+          try { vCtx.drawImage(logoOficialCartel, 360 - 36, 42, 72, 72); } catch (e) {}
         }
 
         vCtx.fillStyle = '#eab308';
-        vCtx.font = '900 36px Montserrat, sans-serif';
+        vCtx.font = '900 25px Montserrat, sans-serif';
         vCtx.shadowColor = 'rgba(0,0,0,0.9)';
-        vCtx.shadowBlur = 10;
-        vCtx.fillText('CLUB BALONCESTO CÁRTAMA', 540, 205);
+        vCtx.shadowBlur = 8;
+        vCtx.fillText('CLUB BALONCESTO CÁRTAMA', 360, 146);
 
-        // Badge de categoría
         vCtx.fillStyle = '#15803d';
-        roundRect(vCtx, 540 - 180, 225, 360, 38, 19, true, false);
+        roundRect(vCtx, 360 - 135, 162, 270, 28, 14, true, false);
         vCtx.strokeStyle = '#eab308';
-        vCtx.lineWidth = 2;
-        roundRect(vCtx, 540 - 180, 225, 360, 38, 19, false, true);
+        vCtx.lineWidth = 1.8;
+        roundRect(vCtx, 360 - 135, 162, 270, 28, 14, false, true);
         vCtx.fillStyle = '#ffffff';
-        vCtx.font = '900 18px Montserrat, sans-serif';
+        vCtx.font = '900 13px Montserrat, sans-serif';
         vCtx.shadowBlur = 0;
-        vCtx.fillText(categoria, 540, 250);
+        vCtx.fillText(categoria, 360, 181);
 
-        // 5. TEXTO INFERIOR COMPLETO (Se muestra de una vez, abajo, sin tapar la foto en el centro)
+        // 5. TITULAR Y TEXTO (ENTERO O POR PARTES CON FUNDIDO SUAVE)
+        const bSeg = 1.0 / numBloques;
+        const bIdx = Math.min(Math.floor(t / bSeg), numBloques - 1);
+        const bp = (t - bIdx * bSeg) / bSeg;
+        let alphaTexto = 1.0;
+        if (numBloques > 1) {
+          if (bp < 0.12) alphaTexto = bp / 0.12;
+          else if (bp > 0.88 && bIdx < numBloques - 1) alphaTexto = (1.0 - bp) / 0.12;
+        } else if (t < 0.08) {
+          alphaTexto = t / 0.08;
+        }
+
+        vCtx.save();
+        vCtx.globalAlpha = Math.max(0.15, Math.min(1.0, alphaTexto));
+
         vCtx.fillStyle = '#fde047';
-        vCtx.font = '900 36px Montserrat, Arial Black, sans-serif';
+        vCtx.font = '900 26px Montserrat, Arial Black, sans-serif';
         vCtx.shadowColor = 'rgba(0,0,0,0.95)';
-        vCtx.shadowBlur = 12;
-        vCtx.fillText(titular, 540, 1550);
+        vCtx.shadowBlur = 10;
+        vCtx.fillText(titular, 360, 965);
 
-        // Copy multilínea sin tapar la foto
+        if (numBloques > 1) {
+          vCtx.fillStyle = 'rgba(234, 179, 8, 0.22)';
+          roundRect(vCtx, 360 - 52, 982, 104, 22, 11, true, false);
+          vCtx.fillStyle = '#fde047';
+          vCtx.font = '800 12px Montserrat, sans-serif';
+          vCtx.shadowBlur = 0;
+          vCtx.fillText(`PARTE ${bIdx + 1} / ${numBloques}`, 360, 997);
+        }
+
+        const lineasActuales = layoutTexto.bloques[bIdx] || [];
         vCtx.fillStyle = '#f8fafc';
-        vCtx.font = '600 24px Montserrat, sans-serif';
+        vCtx.font = `600 ${layoutTexto.fontSize}px Montserrat, sans-serif`;
+        vCtx.shadowColor = 'rgba(0,0,0,0.95)';
         vCtx.shadowBlur = 6;
-        wrapTextCanvas(vCtx, copyTexto, 540, 1605, 920, 34, 4);
-        vCtx.shadowBlur = 0;
+        let yLinea = numBloques > 1 ? 1030 : 1012;
+        for (const ln of lineasActuales) {
+          vCtx.fillText(ln, 360, yLinea);
+          yLinea += layoutTexto.lineHeight;
+        }
+        vCtx.restore();
 
-        // Distintivo de canal inferior
+        // 6. Distintivo inferior
         vCtx.fillStyle = '#166534';
-        roundRect(vCtx, 540 - 200, 1780, 400, 52, 26, true, false);
+        roundRect(vCtx, 360 - 150, 1185, 300, 38, 19, true, false);
         vCtx.strokeStyle = '#22c55e';
-        vCtx.lineWidth = 2;
-        roundRect(vCtx, 540 - 200, 1780, 400, 52, 26, false, true);
+        vCtx.lineWidth = 1.8;
+        roundRect(vCtx, 360 - 150, 1185, 300, 38, 19, false, true);
         vCtx.fillStyle = '#ffffff';
-        vCtx.font = '900 22px Montserrat, sans-serif';
-        vCtx.fillText('🏀 @cbcartama · TikTok & Reels', 540, 1813);
+        vCtx.font = '900 15px Montserrat, sans-serif';
+        vCtx.fillText('🏀 @cbcartama · TikTok & Reels', 360, 1209);
 
-        frame++;
-        requestAnimationFrame(animarPaso);
+        setTimeout(animarPaso, 33);
       }
 
       animarPaso();
-    }
-
-    function dibujarFotoKenBurns(ctx, img, zoom, panX, panY) {
-      if (!img || !img.complete || !img.naturalWidth) return;
-      ctx.save();
-      ctx.translate(540 + panX, 960 + panY);
-      ctx.scale(zoom, zoom);
-      const scale = Math.max(1080 / img.naturalWidth, 1920 / img.naturalHeight);
-      const nw = img.naturalWidth * scale;
-      const nh = img.naturalHeight * scale;
-      ctx.drawImage(img, -nw / 2, -nh / 2, nw, nh);
-      ctx.restore();
-    }
-
-    function wrapTextCanvas(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
-      if (!text) return;
-      const words = text.split(' ');
-      let line = '';
-      let count = 0;
-      for (let n = 0; n < words.length; n++) {
-        const testLine = line + words[n] + ' ';
-        const metrics = ctx.measureText(testLine);
-        if (metrics.width > maxWidth && n > 0) {
-          ctx.fillText(line.trim(), x, y);
-          line = words[n] + ' ';
-          y += lineHeight;
-          count++;
-          if (maxLines && count >= maxLines - 1) {
-            ctx.fillText(line.trim() + '...', x, y);
-            return;
-          }
-        } else {
-          line = testLine;
-        }
-      }
-      ctx.fillText(line.trim(), x, y);
     }
 
     function descargarVideoActual() {
@@ -1919,10 +2097,20 @@
     }
 
     // 5. Publicar en TikTok (vía Make & Buffer)
-    function publicarEnTikTok() {
+    async function publicarEnTikTok() {
       const copy = document.getElementById('preview-tiktok-caption').innerText;
       const btn = document.getElementById('btnPublicar_tiktok');
       const origHtml = btn.innerHTML;
+
+      if (videoSubiendoPromise) {
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1.5"></i> Subiendo MP4...';
+        await videoSubiendoPromise;
+      }
+      if (!urlVideoActual) {
+        mostrarToast('🎬 Genera primero el vídeo animado para revisarlo antes de publicar en TikTok.');
+        return;
+      }
+
       btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1.5"></i> Publicando en TikTok...';
 
       fetch('/api/publicar_red', {
@@ -2637,17 +2825,25 @@
       // Resetear imagen actual al escudo oficial
       urlImagenActual = 'https://www.cbcartama.com/img/logo.webp';
       urlVideoActual = null;
+      videoBlobActual = null;
+      videoSubiendoPromise = null;
       actualizarImagenesPreview(urlImagenActual);
 
-      // Ocultar video de tiktok y restaurar imagen
+      // Ocultar video de tiktok y restaurar imagen + overlay
       const vElem = document.getElementById('preview-tiktok-video');
       const iElem = document.getElementById('preview-tiktok-img');
+      const oElem = document.getElementById('tiktokOverlayMockup');
+      const bDesc = document.getElementById('btnDescargarVideo');
+      const sBadge = document.getElementById('tiktokVideoStatusBadge');
       if (vElem) {
         try { vElem.pause(); } catch(e) {}
         vElem.classList.add('hidden');
         vElem.src = '';
       }
       if (iElem) iElem.classList.remove('hidden');
+      if (oElem) oElem.classList.remove('hidden');
+      if (bDesc) bDesc.classList.add('hidden');
+      if (sBadge) sBadge.textContent = '🟡 Pulsa arriba para montar el vídeo animado con la foto y ver la vista previa real antes de publicar.';
 
       // 3. Resetear textos de previsualización a guías limpias
       const pX = document.getElementById('preview-x-text');

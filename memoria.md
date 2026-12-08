@@ -1,4 +1,4 @@
-# Memoria Técnica - CB Cártama (RedesSociales) - v1.4.1
+# Memoria Técnica - CB Cártama (RedesSociales) - v1.5.0
 
 ## Propósito del Proyecto
 
@@ -29,12 +29,15 @@ Plataforma interna de gestión de comunicación y publicación multicanal del **
    * Meta Cloud API no ofrece publicación gratuita en Canales de WhatsApp y `api.whatsapp.com/send` solo muestra chats/grupos.
    * Whapi.Cloud Free Sandbox ($0/mes, 5 conversaciones/mes, 150 msg/día, 1.000 req/mes) permite publicar en 1 Canal (`@newsletter`, que consume solo 1 conversación mensual) vinculando el número administrador por QR.
    * `_publicar_canal_whatsapp()` en `start.py` sanea `WHAPI_TOKEN` (`_limpiar_whapi_token()`), consulta `/health?wakeup=true` (`_diagnostico_salud_whapi()`) ante errores `401` para despertar Sandbox o distinguir `QR`/`INIT`/token inválido, resuelve automáticamente `WHAPI_CHANNEL_ID` mediante `GET https://gate.whapi.cloud/newsletters`, distingue publicaciones con foto personalizada frente a solo texto y expone `GET /api/whatsapp_canales` para el botón **Comprobar Whapi** en `templates/index.html`. Si no hay token, mantiene el flujo asistido en 1 clic.
-4. **Normalización de extensión en `/api/upload`:**
+4. **Normalización de extensión en `/api/upload` y Vídeos TikTok MP4 H.264 (`v1.5.0`):**
    * Todas las imágenes optimizadas a JPEG se guardan con extensión `.jpg` para que nunca activen el fallback `.webp` en `/api/publicar_red`.
+   * Para TikTok (`templates/index.html` + `start.py`), `generarVideoTikTokAutomatico()` monta un vídeo `720x1280` (`9:16`) con animación Ken Burns (manteniendo entera la foto sobre fondo difuminado si es horizontal/cuadrada) y texto paginado automáticamente (`dividirTextoEnBloquesVideo`: entero si es corto, o por bloques con fundido si supera 4 líneas), mostrándolo en `#preview-tiktok-video` con controles antes de confirmar.
+   * `/api/upload` usa `_convertir_video_a_mp4_h264()` (`ffmpeg` / `imageio-ffmpeg`) para garantizar salida `.mp4` H.264 (`+faststart`) aunque el navegador grabe `.webm`, y `/api/publicar_red` exige `url_video` antes de enviar `red: "tiktok"` al webhook de Make.com.
 
 ---
 
 ## Tareas Pendientes / Verificaciones Externas
 
-* **Whapi.Cloud (Opción 1 elegida):** Crear cuenta gratuita en Whapi, escanear QR con el WhatsApp administrador del Canal, copiar el API Token en la variable de entorno `WHAPI_TOKEN` de Render y comprobar conexión desde el botón **Comprobar Whapi** de la pestaña WhatsApp.
-* **Make.com:** Confirmar en el panel de **Make.com** que el escenario está activado (**ON**), revisar la pestaña **History** ante posibles errores pasados o cuota mensual, y retirar cualquier filtro residual en la conexión entre `HTTP 12 (Download a file)` y `Facebook Pages 20 (Upload a Photo)`.
+* **TikTok en Buffer + Make.com:** Conectar el canal de TikTok del club en la cuenta gratuita de **Buffer** (admite hasta 3 canales gratis) y añadir una 4.ª rama en `Router 8` de Make (`red == tiktok` → `Buffer > Create a status update` usando `1. texto` y `1. video`).
+* **Whapi.Cloud (Opción 1 activa):** Mantener sesión abierta en el teléfono vinculado cada <14 días y pasar a Sandbox gratuito al terminar los 5 días de Trial (`13.12.2026`).
+* **Make.com:** Confirmar que el escenario está **ON** y retirar cualquier filtro residual entre `HTTP 12` y `Facebook Pages 20`.

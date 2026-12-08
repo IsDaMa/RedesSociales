@@ -321,6 +321,80 @@ class TestOptimizacionImagenYPublicacion(unittest.TestCase):
             self.assertEqual(len(canales), 1)
             self.assertEqual(canales[0]['id'], '120363888@newsletter')
 
+    def test_publicar_tiktok_exige_video_generado_previamente(self):
+        start.app.config['TESTING'] = True
+        client = start.app.test_client()
+        with client.session_transaction() as sess:
+            sess['logged_in'] = True
+            sess['user'] = 'Admin'
+
+        resp = client.post('/api/publicar_red', json={
+            'red': 'tiktok',
+            'texto': 'Resumen del partido',
+            'url_imagen': 'https://redes.cbcartama.com/uploads/test.jpg',
+            'url_video': ''
+        })
+        self.assertEqual(resp.status_code, 400)
+        data = resp.get_json()
+        self.assertFalse(data['success'])
+        self.assertIn('Generar Vídeo', data['error'])
+
+    def test_publicar_tiktok_con_video_envia_payload_a_make(self):
+        start.app.config['TESTING'] = True
+        client = start.app.test_client()
+        with client.session_transaction() as sess:
+            sess['logged_in'] = True
+            sess['user'] = 'Admin'
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.text = 'Accepted'
+
+        with patch.object(start, 'recuperar_archivo_persistente', return_value=True), \
+             patch('requests.post', return_value=mock_resp) as patched_post:
+            resp = client.post('/api/publicar_red', json={
+                'red': 'tiktok',
+                'texto': 'Gran victoria en Cártama',
+                'url_imagen': 'https://redes.cbcartama.com/uploads/test.jpg',
+                'url_video': 'https://redes.cbcartama.com/uploads/vid123.mp4'
+            })
+            self.assertEqual(resp.status_code, 200)
+            data = resp.get_json()
+            self.assertTrue(data['success'])
+            payload = patched_post.call_args[1]['json']
+            self.assertEqual(payload['red'], 'tiktok')
+            self.assertEqual(payload['video'], 'https://redes.cbcartama.com/uploads/vid123.mp4')
+
+    def test_upload_video_webm_se_convierte_a_mp4_h264(self):
+        start.app.config['TESTING'] = True
+        client = start.app.test_client()
+        with client.session_transaction() as sess:
+            sess['logged_in'] = True
+            sess['user'] = 'Admin'
+
+        fake_mp4 = b'\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom'
+        with patch.object(start, '_convertir_video_a_mp4_h264', return_value=(fake_mp4, 'mp4', True)) as patched_conv, \
+             patch.object(start, 'guardar_archivo_persistente', return_value=fake_mp4):
+            resp = client.post(
+                '/api/upload',
+                data={'video': (io.BytesIO(b'\x1a\x45\xdf\xa3webmdata'), 'clip_tiktok.webm')},
+                content_type='multipart/form-data'
+            )
+            self.assertEqual(resp.status_code, 200)
+            data = resp.get_json()
+            self.assertTrue(patched_conv.called)
+            self.assertTrue(data['filename'].endswith('.mp4'))
+
+    def test_generador_video_tiktok_soporta_texto_entero_o_por_partes_y_vista_previa(self):
+        html_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'templates', 'index.html'))
+        with open(html_path, 'r', encoding='utf-8') as f:
+            html = f.read()
+        self.assertIn('id="tiktokModoTexto"', html)
+        self.assertIn('id="tiktokVideoStatusBadge"', html)
+        self.assertIn('id="tiktokOverlayMockup"', html)
+        self.assertIn('function dividirTextoEnBloquesVideo', html)
+        self.assertIn('function dibujarFotoAnimadaVertical', html)
+
 
 if __name__ == '__main__':
     unittest.main()

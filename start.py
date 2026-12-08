@@ -319,6 +319,55 @@ def optimizar_imagen(file_bytes: bytes, max_dim: int = 1600, calidad: int = 88,
         print(f"Aviso al optimizar imagen (usando original): {e}")
         return file_bytes
 
+def _obtener_ffmpeg_exe():
+    """Localiza ffmpeg en el sistema o mediante imageio-ffmpeg para garantizar exportación MP4 H.264."""
+    import shutil
+    exe = shutil.which('ffmpeg')
+    if exe:
+        return exe
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
+
+def _convertir_video_a_mp4_h264(file_bytes: bytes, ext: str):
+    """Convierte vídeos WebM/MOV o MP4 sin faststart a MP4 H.264 compatible con TikTok y Buffer."""
+    ext_norm = (ext or 'mp4').lower()
+    es_webm_real = file_bytes.startswith(b'\x1a\x45\xdf\xa3')
+    necesita_conversion = (ext_norm != 'mp4') or es_webm_real
+    ffmpeg_exe = _obtener_ffmpeg_exe()
+    if not ffmpeg_exe:
+        return file_bytes, ('webm' if es_webm_real else ext_norm), False
+
+    # Incluso si llega como .mp4 desde MediaRecorder (fragmentado), remux/reencode a H.264 +faststart si hace falta
+    if not necesita_conversion and len(file_bytes) >= 12 and file_bytes[4:8] == b'ftyp':
+        return file_bytes, 'mp4', False
+
+    import subprocess
+    import tempfile
+    in_ext = 'webm' if es_webm_real else ext_norm
+    try:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            in_path = os.path.join(tmpdir, f'in.{in_ext}')
+            out_path = os.path.join(tmpdir, 'out.mp4')
+            with open(in_path, 'wb') as f:
+                f.write(file_bytes)
+            cmd = [
+                ffmpeg_exe, '-y', '-i', in_path,
+                '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
+                '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k',
+                '-movflags', '+faststart', out_path
+            ]
+            proc = subprocess.run(cmd, capture_output=True, timeout=45)
+            if proc.returncode == 0 and os.path.exists(out_path) and os.path.getsize(out_path) > 0:
+                with open(out_path, 'rb') as f:
+                    return f.read(), 'mp4', True
+    except Exception as e:
+        print(f"Aviso convirtiendo vídeo a MP4 H.264: {e}")
+
+    return file_bytes, ('webm' if es_webm_real else ext_norm), False
+
 def guardar_archivo_persistente(filename: str, file_bytes: bytes, optimizar: bool = True) -> bytes:
     """Guarda el archivo en el disco local y lo persiste de forma segura en Supabase
     para que NUNCA se pierda por reinicios o suspensiones del tier gratuito de Render."""
@@ -421,10 +470,15 @@ def upload_file():
     for file in files:
         if file and allowed_file(file.filename):
             ext = file.filename.rsplit('.', 1)[1].lower()
-            save_ext = 'jpg' if ext in ('jpg', 'jpeg', 'png', 'webp', 'bmp', 'tiff') else ext
-            unique_name = f"{uuid.uuid4().hex[:12]}.{save_ext}"
             file_bytes = file.read()
-            guardar_archivo_persistente(unique_name, file_bytes)
+            if ext in ('jpg', 'jpeg', 'png', 'webp', 'bmp', 'tiff'):
+                save_ext = 'jpg'
+            elif ext in ('webm', 'mp4', 'mov'):
+                file_bytes, save_ext, _ = _convertir_video_a_mp4_h264(file_bytes, ext)
+            else:
+                save_ext = ext
+            unique_name = f"{uuid.uuid4().hex[:12]}.{save_ext}"
+            guardar_archivo_persistente(unique_name, file_bytes, optimizar=(save_ext == 'jpg'))
             full_url = f"{base_url}/uploads/{unique_name}"
             saved_urls.append(full_url)
             saved_filenames.append(unique_name)
@@ -861,10 +915,26 @@ def publicar_red():
         recuperar_archivo_persistente(nom_arch)
         url_imagen = adaptar_imagen_para_red(url_imagen, red, base_url)
 
+    if url_video:
+        if url_video.startswith('/'):
+            url_video = f"{base_url}{url_video}"
+        if '/uploads/' in url_video:
+            nom_vid = url_video.split('/uploads/')[-1].split('?')[0]
+            recuperar_archivo_persistente(nom_vid)
+
     if red == 'whatsapp':
         return _publicar_canal_whatsapp(user, texto, url_imagen, canal_url, has_custom_img=wa_has_custom_img)
 
-    webhook_url = os.environ.get('WEBHOOK_PUBLICACION', '').strip()
+    if red == 'tiktok' and not url_video:
+        return jsonify({
+            'has_webhook': True,
+            'success': False,
+            'error': 'Primero pulsa "Generar Vídeo Animado (9:16)" para crear y previsualizar el MP4 antes de publicar en TikTok.'
+        }), 400
+
+    webhook_url = os.environ.get('WEBHOOK_TIKTOK', '').strip() if red == 'tiktok' else ''
+    if not webhook_url:
+        webhook_url = os.environ.get('WEBHOOK_PUBLICACION', '').strip()
     if not webhook_url or "5ej8g5r4wo6tc3lza1ruis3qfggzwcsg" in webhook_url:
         webhook_url = "https://hook.eu1.make.com/ydnmvr0xr8snfeeal1ok43z3c0iqvjkj"
     

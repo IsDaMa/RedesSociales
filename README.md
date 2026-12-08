@@ -1,4 +1,4 @@
-# 🏀 CB CÁRTAMA | SISTEMA DE REDES SOCIALES Y COMUNICACIÓN (v1.4.1)
+# 🏀 CB CÁRTAMA | SISTEMA DE REDES SOCIALES Y COMUNICACIÓN (v1.5.0)
 
 Plataforma oficial de gestión, redacción con IA y publicación supervisada de contenidos deportivos para el **Club Baloncesto Cártama** (Málaga).
 
@@ -16,7 +16,7 @@ Plataforma oficial de gestión, redacción con IA y publicación supervisada de 
 2. **📸 Instagram:** Copy emotivo para la afición, estructura para fotos y carruseles de 4 diapositivas.
 3. **📘 Facebook:** Redacción completa orientada a familias, socios y patrocinadores locales.
 4. **💬 WhatsApp (Canal Oficial):** Difusión 1 a 1 en el Canal Oficial del club (`@newsletter`): publicación automática gratuita mediante **Whapi.Cloud Free Sandbox** (`WHAPI_TOKEN` en Render con autodetección del canal) o flujo asistido en 1 clic si aún no hay token configurado.
-5. **🎬 TikTok / Reels / Shorts:** Guion vertical dinámico de 30 segundos estructurado en tabla temporal (`0-3s`, `3-15s`, `15-25s`, `25-30s`).
+5. **🎬 TikTok / Reels / Shorts:** Montaje automático de vídeo vertical `9:16` (`720x1280` MP4 H.264) animando las fotos sin recortarlas, mostrando el texto **entero** si es breve o dividido **por partes con fundido suave** si es largo, con vista previa real en el móvil simulado antes de publicar vía **Make.com + Buffer**.
 6. **🌐 Web Oficial del Club:** Titular formal y cuerpo de noticia que se publica con 1 clic en la base de datos Supabase de `cbcartama.com`.
 
 ---
@@ -38,7 +38,7 @@ Plataforma oficial de gestión, redacción con IA y publicación supervisada de 
 * **Servidor en la Nube:** Alojado en **Render.com** (Plan Free $0) conectado automáticamente al repositorio de GitHub `IsDaMa/RedesSociales`.
 * **Dominio Corporativo:** Registro CNAME en **IONOS** apuntando `redes.cbcartama.com` hacia Render con certificado SSL automático (Let's Encrypt).
 * **Motor de IA:** Google Gemini (`gemini-3.1-flash-lite`) con latencia ultra-rápida (<2s).
-* **Publicación Automática:** Webhook en **Make.com** para publicar directamente en Facebook, Instagram y X, más pasarela directa opcional en **Whapi.Cloud Free Sandbox** (`WHAPI_TOKEN`, opcional `WHAPI_CHANNEL_ID`) y diagnóstico integrado (`/api/whatsapp_canales`) para publicar gratis en el Canal Oficial de WhatsApp desde Render sin gastar operaciones de Make.
+* **Publicación Automática:** Webhook en **Make.com** para publicar directamente en Facebook, Instagram, X y **TikTok (vía Buffer)** —con conversión automática en Render a **MP4 H.264** mediante `ffmpeg`/`imageio-ffmpeg`—, más pasarela directa en **Whapi.Cloud Free Sandbox** (`WHAPI_TOKEN`) para publicar gratis en el Canal Oficial de WhatsApp.
 
 ---
 
