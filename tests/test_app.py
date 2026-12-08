@@ -281,6 +281,46 @@ class TestOptimizacionImagenYPublicacion(unittest.TestCase):
                 self.assertEqual(len(data['channels']), 1)
                 self.assertEqual(data['channels'][0]['id'], '120363999@newsletter')
 
+    def test_whapi_limpia_prefijo_bearer_y_diagnostica_estado_qr_en_401(self):
+        self.assertEqual(start._limpiar_whapi_token('  "Bearer tok_abc_123" '), 'tok_abc_123')
+
+        resp_401 = MagicMock()
+        resp_401.status_code = 401
+        resp_401.text = '{"error":{"code":401,"message":"Internal Error"}}'
+
+        resp_health_qr = MagicMock()
+        resp_health_qr.status_code = 200
+        resp_health_qr.text = '{"status":{"text":"QR"}}'
+        resp_health_qr.json.return_value = {'status': {'text': 'QR'}}
+
+        with patch('requests.get', side_effect=[resp_401, resp_health_qr]) as patched_get:
+            canales, err = start._obtener_canales_whapi('Bearer "tok_test"')
+            self.assertEqual(canales, [])
+            self.assertIn('estado: QR', err)
+            self.assertEqual(patched_get.call_args_list[0][1]['headers']['Authorization'], 'Bearer tok_test')
+            self.assertIn('/health?wakeup=true', patched_get.call_args_list[1][0][0])
+
+    def test_whapi_reintenta_newsletters_si_health_wakeup_despierta_a_auth(self):
+        resp_401 = MagicMock()
+        resp_401.status_code = 401
+        resp_401.text = '{"error":{"code":401,"message":"Internal Error"}}'
+
+        resp_health_auth = MagicMock()
+        resp_health_auth.status_code = 200
+        resp_health_auth.text = '{"status":{"text":"AUTH"}}'
+        resp_health_auth.json.return_value = {'status': {'text': 'AUTH'}}
+
+        resp_ok = MagicMock()
+        resp_ok.status_code = 200
+        resp_ok.text = '{"newsletters":[{"id":"120363888@newsletter","name":"CB Cártama","role":"owner"}]}'
+        resp_ok.json.return_value = {'newsletters': [{'id': '120363888@newsletter', 'name': 'CB Cártama', 'role': 'owner'}]}
+
+        with patch('requests.get', side_effect=[resp_401, resp_health_auth, resp_ok]):
+            canales, err = start._obtener_canales_whapi('tok_test')
+            self.assertIsNone(err)
+            self.assertEqual(len(canales), 1)
+            self.assertEqual(canales[0]['id'], '120363888@newsletter')
+
 
 if __name__ == '__main__':
     unittest.main()

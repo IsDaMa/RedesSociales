@@ -641,12 +641,49 @@ def _extraer_codigo_canal_whatsapp(valor: str) -> str:
     parte = val.split('/channel/', 1)[-1]
     return parte.split('?', 1)[0].split('#', 1)[0].strip('/').split('/')[0]
 
-def _obtener_canales_whapi(whapi_token: str):
-    """Consulta los Canales de WhatsApp (newsletters) accesibles con el token de Whapi.Cloud."""
+def _limpiar_whapi_token(raw_token: str) -> str:
+    """Normaliza WHAPI_TOKEN eliminando espacios, comillas accidentales y prefijo 'Bearer ' duplicado."""
+    tok = (raw_token or '').strip(' \t\r\n"\'')
+    if tok.lower().startswith('bearer '):
+        tok = tok[7:].strip(' \t\r\n"\'')
+    return tok
+
+def _diagnostico_salud_whapi(whapi_token: str):
+    """Consulta /health?wakeup=true para despertar una instancia Sandbox o explicar un error 401."""
     import requests
     headers = {'Authorization': f'Bearer {whapi_token}', 'Accept': 'application/json'}
     try:
+        resp = requests.get('https://gate.whapi.cloud/health?wakeup=true', headers=headers, timeout=12)
+        if resp.status_code == 401:
+            return '', 'WHAPI_TOKEN rechazado por Whapi (401). Revisa en tu panel de Whapi que hayas copiado el "Token" (no el ID del canal) y sin espacios ni comillas.'
+        if resp.status_code >= 400:
+            return '', ''
+        data = resp.json() if resp.text else {}
+        st = data.get('status', {}) if isinstance(data, dict) else {}
+        status_text = str(st.get('text', '') or data.get('status', '')).strip().upper()
+        if status_text == 'QR':
+            return status_text, 'El canal de Whapi sigue esperando escaneo de código QR (estado: QR). Entra en whapi.cloud y vincula el teléfono administrador.'
+        if status_text in ('INIT', 'LAUNCH', 'STOP'):
+            return status_text, f'La instancia de Whapi está en estado "{status_text}". Espera 30 segundos a que arranque y pulsa Comprobar Whapi.'
+        return status_text, ''
+    except Exception:
+        return '', ''
+
+def _obtener_canales_whapi(whapi_token: str):
+    """Consulta los Canales de WhatsApp (newsletters) accesibles con el token de Whapi.Cloud."""
+    import requests
+    token_limpio = _limpiar_whapi_token(whapi_token)
+    headers = {'Authorization': f'Bearer {token_limpio}', 'Accept': 'application/json'}
+    try:
         resp = requests.get('https://gate.whapi.cloud/newsletters?count=100', headers=headers, timeout=15)
+        if resp.status_code == 401:
+            status_text, diagnostico = _diagnostico_salud_whapi(token_limpio)
+            if status_text == 'AUTH':
+                resp = requests.get('https://gate.whapi.cloud/newsletters?count=100', headers=headers, timeout=15)
+            else:
+                detalle = (resp.text or '').strip()[:150]
+                msg = diagnostico or f'Error consultando canales en Whapi (401): {detalle}'
+                return [], msg
         if resp.status_code >= 400:
             detalle = (resp.text or '').strip()[:150]
             return [], f'Error consultando canales en Whapi ({resp.status_code}): {detalle}'
@@ -697,7 +734,7 @@ def _resolver_whapi_channel_id(whapi_token: str, whapi_channel: str, canal_url: 
 @login_required
 def listar_canales_whatsapp():
     """Informa del estado de la pasarela del Canal de WhatsApp y lista los canales detectados en Whapi."""
-    whapi_token = os.environ.get('WHAPI_TOKEN', '').strip()
+    whapi_token = _limpiar_whapi_token(os.environ.get('WHAPI_TOKEN', ''))
     whapi_channel = os.environ.get('WHAPI_CHANNEL_ID', '').strip()
     webhook_wa = os.environ.get('WEBHOOK_WHATSAPP_CANAL', '').strip()
 
@@ -720,7 +757,7 @@ def listar_canales_whatsapp():
 def _publicar_canal_whatsapp(user: str, texto: str, url_imagen: str, canal_url: str = '', has_custom_img: bool = True):
     """Gestiona la difusión en Canal de WhatsApp mediante Whapi.cloud, webhook específico o flujo asistido."""
     import requests
-    whapi_token = os.environ.get('WHAPI_TOKEN', '').strip()
+    whapi_token = _limpiar_whapi_token(os.environ.get('WHAPI_TOKEN', ''))
     whapi_channel = os.environ.get('WHAPI_CHANNEL_ID', '').strip()
     webhook_wa = os.environ.get('WEBHOOK_WHATSAPP_CANAL', '').strip()
 

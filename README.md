@@ -1,4 +1,4 @@
-# 🏀 CB CÁRTAMA | SISTEMA DE REDES SOCIALES Y COMUNICACIÓN (v1.4.0)
+# 🏀 CB CÁRTAMA | SISTEMA DE REDES SOCIALES Y COMUNICACIÓN (v1.4.1)
 
 Plataforma oficial de gestión, redacción con IA y publicación supervisada de contenidos deportivos para el **Club Baloncesto Cártama** (Málaga).
 
@@ -46,15 +46,18 @@ Plataforma oficial de gestión, redacción con IA y publicación supervisada de 
 
 Si se desea ejecutar el servidor en un ordenador local:
 
-### 1. Iniciar:
+### 1. Iniciar
+
 * **En PowerShell:** `.\start.ps1`
 * **En Python:** `python start.py`
 * *(Abre automáticamente `http://localhost:5000` o en la red local `http://192.168.x.x:5000`)*
 
-### 2. Detener:
+### 2. Detener
+
 * **En PowerShell:** `.\stop.ps1`
 * **En Python:** `python stop.py`
 
-### 🔑 Credenciales por Defecto:
+### 🔑 Credenciales por Defecto
+
 * **Usuario:** `admin` *(o `Admin`)*
 * **Contraseña:** `basketclub2026`

@@ -2,6 +2,14 @@
 
 Todas las novedades y modificaciones de `RedesSociales` quedan registradas en este archivo.
 
+## [1.4.1] - 2026-12-08
+
+### Corregido
+- **Saneado de Token y Diagnóstico Whapi 401 (`start.py`):**
+  - Añadido `_limpiar_whapi_token()` para evitar errores `401` si `WHAPI_TOKEN` se guarda en Render con espacios, comillas o el prefijo `Bearer ` repetido.
+  - Añadido `_diagnostico_salud_whapi()` sobre `GET https://gate.whapi.cloud/health?wakeup=true`: ante un `401` en `/newsletters`, despierta automáticamente instancias Sandbox dormidas (reintentando si pasa a `AUTH`) o indica con precisión si el canal está en estado `QR`, `INIT` o con token inválido.
+  - Añadidas 2 pruebas unitarias en `tests/test_app.py` para saneado de token, diagnóstico `QR` y reactivación por `/health?wakeup=true`.
+
 ## [1.4.0] - 2026-12-07
 
 ### Añadido y Mejorado

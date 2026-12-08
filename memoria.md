@@ -1,4 +1,4 @@
-# Memoria Técnica - CB Cártama (RedesSociales) - v1.4.0
+# Memoria Técnica - CB Cártama (RedesSociales) - v1.4.1
 
 ## Propósito del Proyecto
 
@@ -28,7 +28,7 @@ Plataforma interna de gestión de comunicación y publicación multicanal del **
 3. **Canales de WhatsApp vía Whapi.Cloud Free Sandbox en Render (`v1.3.0` → `v1.4.0`):**
    * Meta Cloud API no ofrece publicación gratuita en Canales de WhatsApp y `api.whatsapp.com/send` solo muestra chats/grupos.
    * Whapi.Cloud Free Sandbox ($0/mes, 5 conversaciones/mes, 150 msg/día, 1.000 req/mes) permite publicar en 1 Canal (`@newsletter`, que consume solo 1 conversación mensual) vinculando el número administrador por QR.
-   * `_publicar_canal_whatsapp()` en `start.py` resuelve automáticamente `WHAPI_CHANNEL_ID` mediante `GET https://gate.whapi.cloud/newsletters` cuando se configura `WHAPI_TOKEN`, distingue correctamente publicaciones con foto personalizada frente a solo texto (sin caer en `logo.webp`/`370c48698aeb.jpeg`), y expone `GET /api/whatsapp_canales` para verificar la conexión desde el botón **Comprobar Whapi** en `templates/index.html`. Si no hay token, mantiene el flujo asistido en 1 clic.
+   * `_publicar_canal_whatsapp()` en `start.py` sanea `WHAPI_TOKEN` (`_limpiar_whapi_token()`), consulta `/health?wakeup=true` (`_diagnostico_salud_whapi()`) ante errores `401` para despertar Sandbox o distinguir `QR`/`INIT`/token inválido, resuelve automáticamente `WHAPI_CHANNEL_ID` mediante `GET https://gate.whapi.cloud/newsletters`, distingue publicaciones con foto personalizada frente a solo texto y expone `GET /api/whatsapp_canales` para el botón **Comprobar Whapi** en `templates/index.html`. Si no hay token, mantiene el flujo asistido en 1 clic.
 4. **Normalización de extensión en `/api/upload`:**
    * Todas las imágenes optimizadas a JPEG se guardan con extensión `.jpg` para que nunca activen el fallback `.webp` en `/api/publicar_red`.
 
